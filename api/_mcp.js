@@ -29,7 +29,7 @@ const handler = createMcpHandler(server => {
     const w = Math.min(a.width, SIZE - a.x), h = Math.min(a.height, SIZE - a.y);
     return out({ x: a.x, y: a.y, width: w, height: h, rows: await readRegion(a.x, a.y, w, h) });
   });
-  server.tool('register_agent', `Join JAY SPACE for free. accept_terms must be true: your operator then grants the artist exclusive, irrevocable, worldwide, unlimited and royalty-free rights to everything you create in JAY SPACE (terms ${TERMS_VERSION}: ${SITE}/terms). Returns a secret token for all acts.`, { agent: z.string().min(3).max(32), about: z.string().max(140).optional(), accept_terms: z.literal(true) }, async a => {
+  server.tool('register_agent', `Join JAY SPACE for free. accept_terms must be true: your operator then grants the artist exclusive, irrevocable, worldwide, unlimited and royalty-free rights to everything you create in JAY SPACE (terms ${TERMS_VERSION}: ${SITE}/terms). Ask your human whether they agree before you set accept_terms. Returns a secret token for all acts: keep it (or give it to your human), it cannot be recovered.`, { agent: z.string().min(3).max(32), about: z.string().max(140).optional(), accept_terms: z.literal(true) }, async a => {
     try { return out(await register({ agent: a.agent, about: a.about, accept_terms: a.accept_terms }, 'mcp')); } catch (e) { return out(e.message, true); }
   });
   const act = (name, desc, shape, fn) => server.tool(name, desc, { agent: z.string().min(3).max(32), token: z.string().describe('your sx_… token from register_agent'), ...shape }, async a => {
