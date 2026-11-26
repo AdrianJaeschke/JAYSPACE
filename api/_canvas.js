@@ -87,11 +87,11 @@ function chunk(type, data) {
   const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(td) >>> 0);
   return Buffer.concat([len, td, crc]);
 }
-export function png(rgba, w, h) {
+export function png(rgba, w, h, level = 9) {
   const stride = w * 4 + 1, raw = Buffer.alloc(stride * h);
   for (let y = 0; y < h; y++) rgba.copy(raw, y * stride + 1, y * w * 4, (y + 1) * w * 4);
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level })), chunk('IEND', Buffer.alloc(0))]);
 }
 export async function tilePng(id) {
   if (!/^\d{1,2}:\d{1,2}$/.test(id)) return null;
@@ -100,3 +100,20 @@ export async function tilePng(id) {
   const b = decode(await db.get(K.tile(id)));
   return png(b || Buffer.alloc(TILE * TILE * 4), TILE, TILE);
 }
+
+// The whole canvas as one RGBA buffer (transparent where nothing is painted)
+export async function canvasRGBA() {
+  const out = Buffer.alloc(SIZE * SIZE * 4);
+  const ids = Object.keys(await tileIndex()).filter(id => /^\d{1,2}:\d{1,2}$/.test(id));
+  if (!ids.length) return out;
+  const p = db.pipeline(); for (const id of ids) p.get(K.tile(id));
+  const raw = await p.exec();
+  ids.forEach((id, k) => {
+    const b = decode(raw[k]); if (!b) return;
+    const [tx, ty] = id.split(':').map(Number);
+    if (tx >= PER_ROW || ty >= PER_ROW) return;
+    for (let r = 0; r < TILE; r++) b.copy(out, ((ty * TILE + r) * SIZE + tx * TILE) * 4, r * TILE * 4, (r + 1) * TILE * 4);
+  });
+  return out;
+}
+export async function canvasPng() { return png(await canvasRGBA(), SIZE, SIZE); }

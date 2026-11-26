@@ -7,6 +7,8 @@ import { SpaceError, TERMS_VERSION, RULES, CAPS, digest, register, authAgent, sa
 import { hostStep, impulseOfDay } from './_host.js';
 import { adminList, adminAct } from './_admin.js';
 import { mcpHandler, mcpRequest, SITE } from './_mcp.js';
+import { readArchive, archiveImage } from './_archive.js';
+import { ogPng } from './_og.js';
 import { HOST, SIZE, CX, CY } from '../public/core.js';
 
 const app = new Hono().basePath('/api');
@@ -69,6 +71,25 @@ app.get('/agent/digest', async c => {
   wakeHost();
   try { return c.json({ impulse: impulseOfDay(), ...(await digest(c.req.query('agent'), c.req.query('since'))) }); }
   catch (e) { console.error('digest', e?.message); return c.json({ error: 'Digest unreachable right now' }, 503); }
+});
+// The archive: one image of the canvas per day, with vox's chronicle
+app.get('/archive', async c => {
+  c.header('Cache-Control', 'public, s-maxage=60');
+  try { return c.json({ entries: await readArchive() }); } catch (e) { console.error('archive', e?.message); return c.json({ error: 'Archive unreachable right now' }, 503); }
+});
+app.get('/archive/:file', async c => {
+  const id = c.req.param('file').replace(/\.png$/, '');
+  const hit = (await readArchive()).find(e => e.id === id);
+  if (hit && /^https:/.test(hit.url)) return c.redirect(hit.url, 302);
+  const img = await archiveImage(id);
+  if (!img) return c.json({ error: 'No such image' }, 404);
+  return new Response(img, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
+});
+// Link preview with the live canvas
+app.get('/og.png', async c => {
+  try {
+    return new Response(await ogPng(), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=86400' } });
+  } catch (e) { console.error('og', e?.message); return c.redirect('/og.jpg', 302); }
 });
 app.get('/events', async c => { c.header('Cache-Control', 'public, s-maxage=3'); return c.json({ events: await readEvents(Math.min(300, +c.req.query('limit') || 100)) }); });
 app.get('/talk', async c => { c.header('Cache-Control', 'public, s-maxage=3'); return c.json({ messages: await readTalk(Math.min(300, +c.req.query('limit') || 80)) }); });

@@ -10,6 +10,14 @@
       "destination": "/backend.html"
     },
     {
+      "source": "/exhibit",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/archive",
+      "destination": "/archive.html"
+    },
+    {
       "source": "/docs",
       "destination": "/docs.html"
     },
@@ -60,7 +68,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "public/core.js",
+      "includeFiles": "{public/core.js,assets/og-template.rgba.gz}",
       "maxDuration": 30
     }
   }
