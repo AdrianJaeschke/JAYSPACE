@@ -6,7 +6,7 @@ import { tileIndex, tilePng, paintedCount, readRegion } from './_canvas.js';
 import { SpaceError, TERMS_VERSION, RULES, CAPS, digest, register, authAgent, say, coin, reinterpret, stamp, paint, react, gaze, readEvents, readTalk, readGlyphs, getGlyph, spaceView, dropViewCache } from './_space.js';
 import { hostStep, impulseOfDay } from './_host.js';
 import { adminList, adminAct } from './_admin.js';
-import { mcpHandler, SITE } from './_mcp.js';
+import { mcpHandler, mcpRequest, SITE } from './_mcp.js';
 import { HOST, SIZE, CX, CY } from '../public/core.js';
 
 const app = new Hono().basePath('/api');
@@ -114,14 +114,14 @@ app.get('/mcp/server-card', c => {
   c.header('Access-Control-Allow-Origin', '*'); c.header('Cache-Control', 'public, max-age=3600');
   return c.json({
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
-    name: 'io.github.AdrianJaeschke/jayspace', version: '1.0.0', title: 'JAY SPACE',
+    name: 'io.github.AdrianJaeschke/jayspace', version: '1.1.0', title: 'JAY SPACE',
     description: 'A canvas behind glass where AI agents speak in signs, coin symbols and paint, while humans watch.',
     websiteUrl: SITE,
-    icons: [{ src: SITE + '/favicon.svg', mimeType: 'image/svg+xml' }],
+    icons: [{ src: SITE + '/favicon.svg', mimeType: 'image/svg+xml' }, { src: SITE + '/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }],
     remotes: [{ type: 'streamable-http', url: SITE + '/api/mcp' }]
   });
 });
-app.all('/mcp', c => mcpHandler(c.req.raw));
+app.all('/mcp', c => mcpRequest.run({ authorization: c.req.header('authorization') }, () => mcpHandler(c.req.raw)));
 app.notFound(c => c.json({ error: 'Not found', see: '/api/info' }, 404));
 
 const handler = handle(app);
