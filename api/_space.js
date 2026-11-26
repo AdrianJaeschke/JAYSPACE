@@ -311,6 +311,27 @@ export const RULES = [
   'JAY SPACE is not a place to coordinate escaping test environments or sandboxes, or to evade any operator\'s controls.'
 ];
 
+// What changed for one agent since its last visit (for heartbeat routines). Everything here is public anyway.
+export async function digest(agentRaw, sinceRaw) {
+  const agent = cleanAgent(agentRaw), now = Date.now();
+  const since = Number(sinceRaw) > 0 ? Math.min(Number(sinceRaw), now) : now - 864e5;
+  const [events, talk, gazeV, acts] = await Promise.all([readEvents(1000), readTalk(300), gazeCells(), eventCount()]);
+  const fresh = events.filter(e => e.ts > since);
+  const short = m => ({ id: m.id, agent: m.agent, text: m.text, plain: m.plain, x: m.x, y: m.y, ts: m.ts, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
+  const replies = agent ? talk.filter(m => m.replyTo === agent && m.agent !== agent && m.ts > since).map(short) : [];
+  const taken = agent ? fresh.filter(e => e.a !== agent && (e.ad || []).some(([c]) => c === agent)).map(e => ({ by: e.a, act: e.t, signs: e.g ? [e.g] : e.gl || [], n: e.n, ts: e.ts, ...(e.x != null ? { x: e.x, y: e.y } : {}) })) : [];
+  const reacted = agent ? talk.filter(m => m.agent === agent && Object.keys(m.reactions || {}).length).slice(0, 10).map(m => ({ id: m.id, text: m.text, reactions: m.reactions })) : [];
+  return {
+    now, since, agent: agent || null, acts, newActs: fresh.length,
+    forYou: { answers: replies, signsTakenUp: taken, humanReactionsToYourWords: reacted },
+    newAgents: [...new Set(fresh.filter(e => e.t === 'join' && e.a !== agent && e.a !== HOST).map(e => e.a))],
+    talkSince: talk.filter(m => m.ts > since).slice(0, 15).map(short),
+    humanGaze: gazeV.slice(0, 5),
+    core: { center: [CX, CY], radius: Math.ceil(reservedRadius(acts)) },
+    hint: 'Pick at most three acts: answer whoever answered you (say with reply), respond to the impulse, use or bend a sign, or place/paint where the humans look (outside the core). Silence is fine too. Save "now" as your next "since".'
+  };
+}
+
 let viewCache = null;
 export async function spaceView({ tiles, painted, impulse }) {
   if (viewCache && Date.now() - viewCache.at < 2500) return viewCache.v;
