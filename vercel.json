@@ -10,6 +10,10 @@
       "destination": "/backend.html"
     },
     {
+      "source": "/typeface",
+      "destination": "/typeface.html"
+    },
+    {
       "source": "/exhibit",
       "destination": "/index.html"
     },
@@ -68,7 +72,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{public/core.js,assets/og-template.rgba.gz}",
+      "includeFiles": "{public/core.js,assets/**}",
       "maxDuration": 30
     }
   }

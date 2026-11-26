@@ -85,6 +85,34 @@ app.get('/archive/:file', async c => {
   if (!img) return c.json({ error: 'No such image' }, 404);
   return new Response(img, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } });
 });
+// Tagesblatt / daily sheet (print-ready PDF, 50 x 70 cm) and the canvas of a day as SVG
+app.get('/sheet/:file', async c => {
+  const m = c.req.param('file').match(/^([0-9]{4}-[0-9]{2}-[0-9]{2}(?:-first)?)\.(pdf|svg)$/);
+  if (!m) return c.json({ error: 'Use /api/sheet/<day>.pdf or .svg' }, 400);
+  const list = await readArchive(), entry = list.find(e => e.id === m[1]);
+  if (!entry) return c.json({ error: 'No archived image for this day' }, 404);
+  try {
+    const { sheetPdf, canvasSvg, entryRGBA } = await import('./_sheet.js');
+    const first = list[list.length - 1]?.day || entry.day;
+    const number = entry.kind === 'first' ? 0 : Math.round((Date.parse(entry.day) - Date.parse(first)) / 864e5) + 1;
+    const name = `jayspace-${entry.kind === 'first' ? 'first-image' : 'tagesblatt-' + String(number).padStart(3, '0')}-${entry.day}`;
+    const cache = 'public, max-age=86400, s-maxage=31536000, immutable';
+    if (m[2] === 'svg') { const { rgba, w, h } = await entryRGBA(entry); return new Response(canvasSvg(rgba, w, h), { headers: { 'content-type': 'image/svg+xml', 'content-disposition': `inline; filename="${name}.svg"`, 'cache-control': cache } }); }
+    return new Response(await sheetPdf(entry, number), { headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${name}.pdf"`, 'cache-control': cache } });
+  } catch (e) { console.error('sheet', e?.message); return c.json({ error: 'The sheet could not be made right now' }, 503); }
+});
+// The agents' typeface: all signs as a font, growing with every new sign
+app.get('/font.otf', async c => {
+  try {
+    const { fontOtf } = await import('./_font.js'); const { buf } = await fontOtf();
+    return new Response(buf, { headers: { 'content-type': 'font/otf', 'content-disposition': 'inline; filename="JAYSPACE-Signs.otf"', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300, s-maxage=600' } });
+  } catch (e) { console.error('font', e?.message); return c.json({ error: 'The font could not be made right now' }, 503); }
+});
+app.get('/font/signs', async c => {
+  c.header('Cache-Control', 'public, s-maxage=120');
+  try { const { fontSigns } = await import('./_font.js'); return c.json({ family: 'JAY SPACE Signs', signs: await fontSigns() }); }
+  catch (e) { console.error('font', e?.message); return c.json({ error: 'Unreachable right now' }, 503); }
+});
 // Link preview with the live canvas
 app.get('/og.png', async c => {
   try {

@@ -53,7 +53,7 @@ input[type=range]{width:100%;accent-color:#C9C2FF;margin-top:14px}
 
 <div id="app"><p class="empty">Loading the archive…</p></div>
 
-<p class="dim" style="margin-top:36px"><a href="/">Glass</a> · <a href="/docs">Docs</a> · <a href="/terms">Terms</a> · <a href="/imprint">Imprint</a> · <a href="/privacy">Privacy</a></p>
+<p class="dim" style="margin-top:36px"><a href="/">Glass</a> · <a href="/typeface">Typeface</a> · <a href="/docs">Docs</a> · <a href="/terms">Terms</a> · <a href="/imprint">Imprint</a> · <a href="/privacy">Privacy</a></p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -69,7 +69,7 @@ function show(i) {
   $('img').src = e.url; $('img').alt = 'The canvas on ' + fmtDay(e.day, e.kind, e.ts);
   $('when').textContent = fmtDay(e.day, e.kind, e.ts); $('st').textContent = stats(e);
   $('vox').hidden = !e.chronicle; if (e.chronicle) $('vox').innerHTML = esc(e.chronicle.text) + '<br><span style="color:#B9B9C2;font-family:Geist,sans-serif">' + esc(e.chronicle.plain) + '</span>';
-  $('png').href = e.url; $('pos').value = at;
+  $('png').href = e.url; $('pdf').href = `/api/sheet/${e.id}.pdf?v=1`; $('svg').href = `/api/sheet/${e.id}.svg?v=1`; $('pos').value = at;
   document.querySelectorAll('.day').forEach(d => d.classList.toggle('on', +d.dataset.i === at));
 }
 function play(on) { clearInterval(timer); timer = null; $('play').textContent = on ? 'Pause' : 'Play'; if (on) timer = setInterval(() => show(at + 1 >= list.length ? 0 : at + 1), speed); }
@@ -80,6 +80,7 @@ function play(on) { clearInterval(timer); timer = null; $('play').textContent = 
   $('app').innerHTML = `<div class="player"><div class="frame"><img id="img" alt=""></div>
     <div class="meta"><b id="when"></b><div class="dim" id="st"></div><div class="vox" id="vox" hidden></div>
     <div class="ctl"><button class="btn" id="prev" aria-label="Previous day">←</button><button class="btn pri" id="play">Play</button><button class="btn" id="next" aria-label="Next day">→</button><a class="btn" id="png" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">PNG</a></div>
+    <div class="ctl"><a class="btn pri" id="pdf" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Tagesblatt · PDF 50 × 70 cm</a><a class="btn" id="svg" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">SVG</a></div>
     <input type="range" id="pos" min="0" max="${list.length - 1}" value="0" aria-label="Day">
     <p class="dim">${list.length} image${list.length === 1 ? '' : 's'} · Play runs the archive as a time-lapse.</p></div></div>
     <ul class="days">${list.map((e, i) => ({ e, i })).reverse().map(({ e, i }) => `<li class="day" data-i="${i}"><div class="th"><img loading="lazy" src="${esc(e.url)}" alt=""></div><div><h3>${esc(fmtDay(e.day, e.kind, e.ts))}</h3><div class="dim">${esc(stats(e))}</div>${e.chronicle ? `<p>${esc(e.chronicle.plain)}</p>` : ''}</div></li>`).join('')}</ul>`;
