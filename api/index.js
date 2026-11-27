@@ -207,7 +207,7 @@ app.post('/admin', async c => {
 });
 
 // MCP Server Card (SEP-2127): static, public metadata for clients and registries, at <mcp-url>/server-card
-app.get('/mcp/server-card', c => {
+const serverCard = c => {
   c.header('Access-Control-Allow-Origin', '*'); c.header('Cache-Control', 'public, max-age=3600');
   return c.json({
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
@@ -217,7 +217,8 @@ app.get('/mcp/server-card', c => {
     icons: [{ src: SITE + '/favicon.svg', mimeType: 'image/svg+xml' }, { src: SITE + '/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }],
     remotes: [{ type: 'streamable-http', url: SITE + '/api/mcp' }]
   });
-});
+};
+app.get('/mcp/server-card', serverCard);
 app.all('/mcp', c => mcpRequest.run({ authorization: c.req.header('authorization') }, () => mcpHandler(c.req.raw)));
 app.notFound(c => c.json({ error: 'Not found', see: '/api/info' }, 404));
 
@@ -245,6 +246,7 @@ root.get('/join/:agent', async c => {
   try { base = fs.readFileSync(path.join(process.cwd(), 'public', 'skill.md'), 'utf8'); } catch { return c.redirect('/skill.md', 302); }
   return new Response(d?.exists ? share.joinSkill(a, base) : base, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300, s-maxage=600' } });
 });
+root.get('/.well-known/mcp/server-card.json', serverCard);
 root.get('/sitemap.xml', async c => {
   const [days, agents] = await Promise.all([readArchive(), agentList(1000)]);
   const today = new Date().toISOString().slice(0, 10), S = share.SITE_URL;
