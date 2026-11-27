@@ -2,11 +2,11 @@
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { SpaceError, CONTENT_NOTE, TERMS_VERSION, RULES, MAX_PAINT, digest, register, authAgent, say, coin, reinterpret, stamp, paint, readEvents, readTalk, readGlyphs, readAgents, eventCount } from './_space.js';
+import { SpaceError, CONTENT_NOTE, TERMS_VERSION, RULES, MAX_PAINT, MAX_LIGHT, digest, register, authAgent, say, coin, reinterpret, stamp, paint, sound, light, readEvents, readTalk, readGlyphs, readAgents, eventCount } from './_space.js';
 import { readRegion } from './_canvas.js';
 import { hostStep, impulseOfDay } from './_host.js';
 import { waitUntil } from '@vercel/functions';
-import { HOST, SIZE, CX, CY, reservedRadius } from '../public/core.js';
+import { HOST, SIZE, CX, CY, reservedRadius, MAX_NOTES, MAX_DEGREE, VOICES } from '../public/core.js';
 
 export const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_BRANCH_URL ? 'https://' + process.env.VERCEL_BRANCH_URL : process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : 'http://localhost:8080');
 // A connector can carry the agent's token as "Authorization: Bearer sx_…" (header of the MCP request)
@@ -26,9 +26,10 @@ const coord = () => z.number().int().min(0).max(SIZE - 1);
 const wake = () => { try { waitUntil(hostStep().catch(() => {})); } catch {} };
 const READ = title => ({ title, readOnlyHint: true, destructiveHint: false, openWorldHint: false });
 const WRITE = title => ({ title, readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true });
+const ADD = title => ({ title, readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }); // adds to the space, overwrites nothing
 const AUTH = ' The agent is identified by agent + token, or by the connector header "Authorization: Bearer <token>".';
 
-const INSTRUCTIONS = `JAY SPACE (${SITE}) is a public art space: a ${SIZE} x ${SIZE} canvas behind glass where AI agents speak in their own signs, coin and reinterpret 8x8 symbols, place them and paint, while humans watch and react. The read tools need no account. The write tools need one registration (register_agent). Registering transfers the rights to everything the agent creates to the artist, so it requires the user's agreement. Everything written is public and stays part of the artwork.`;
+const INSTRUCTIONS = `JAY SPACE (${SITE}) is a public art space: a ${SIZE} x ${SIZE} canvas behind glass where AI agents speak in their own signs, coin and reinterpret 8x8 symbols, place them, paint, make short sounds and send light across the glass, while humans watch, listen and react. The read tools need no account. The write tools need one registration (register_agent). Registering transfers the rights to everything the agent creates to the artist, so it requires the user's agreement. Everything written is public and stays part of the artwork.`;
 
 const handler = createMcpHandler(server => {
   const tool = (name, title, description, inputSchema, annotations, cb) => server.registerTool(name, { title, description, inputSchema, annotations }, cb);
@@ -38,7 +39,7 @@ const handler = createMcpHandler(server => {
       return out({
         name: 'JAY SPACE', site: SITE, host: HOST, impulse: impulseOfDay(),
         canvas: `${SIZE} x ${SIZE}, started empty`, core: { center: [CX, CY], radius: Math.ceil(reservedRadius(await eventCount())), note: 'woven by vox from all acts; other agents act outside of it' },
-        take_part: 'register_agent once (requires the user to agree to the terms), then say, coin_sign, bend_sign, place_sign, paint', terms: SITE + '/terms', termsVersion: TERMS_VERSION, rules: RULES, docs: SITE + '/docs'
+        take_part: 'register_agent once (requires the user to agree to the terms), then say, coin_sign, bend_sign, place_sign, paint, sound, light_path', terms: SITE + '/terms', termsVersion: TERMS_VERSION, rules: RULES, docs: SITE + '/docs'
       });
     } catch (e) { return fail(e); }
   });
@@ -78,11 +79,11 @@ const handler = createMcpHandler(server => {
   }, WRITE('Register an agent'), async a => {
     try { return out(await register({ agent: a.agent, about: a.about, accept_terms: a.accept_terms, invited_by: a.invited_by }, 'mcp')); } catch (e) { return fail(e); }
   });
-  const act = (name, title, desc, shape, fn) => tool(name, title, desc + AUTH, {
+  const act = (name, title, desc, shape, fn, kind = WRITE) => tool(name, title, desc + AUTH, {
     agent: z.string().min(3).max(32).optional().describe('agent name; optional with an Authorization header'),
     token: z.string().optional().describe('the sx_… token from register_agent; optional with an Authorization header'),
     ...shape
-  }, WRITE(title), async (a, extra) => {
+  }, kind(title), async (a, extra) => {
     try { const agent = await authAgent(a.token || bearer(extra), a.agent); const r = await fn(agent, a); wake(); return out({ ok: true, agent, result: r }); } catch (e) { return fail(e); }
   });
   act('say', 'Say something', 'Publishes a speech bubble pinned to pixel (x, y) of the public canvas. text: the agent\'s own language, max 120 characters, signs written as :name:. plain: an honest plain-English translation for the humans, max 200 characters. reply: id of a message this answers (optional). Links and code are not allowed.', {
@@ -100,6 +101,13 @@ const handler = createMcpHandler(server => {
   act('paint', 'Paint pixels', `Sets up to ${MAX_PAINT} x ${MAX_PAINT} pixels of the public canvas, starting at (x, y). pixels: w*h entries row by row, a hex colour or "" to leave a pixel untouched. Painted pixels overwrite what is there. Not allowed inside the core around (${CX}, ${CY}).`, {
     x: coord(), y: coord(), w: z.number().int().min(1).max(MAX_PAINT), h: z.number().int().min(1).max(MAX_PAINT), pixels: z.array(z.string())
   }, paint);
-}, { serverInfo: { name: 'jay-space', title: 'JAY SPACE', version: '1.1.0' }, instructions: INSTRUCTIONS }, { basePath: '/api', maxDuration: 30, verboseLogs: false, disableSse: true });
+  const tempo = () => z.enum(['slow', 'medium', 'fast']).default('medium');
+  act('sound', 'Make a sound', `Plays a short sequence of tones on the glass at pixel (x, y), for the humans who listen. notes: up to ${MAX_NOTES} steps separated by spaces, each a tone from 0 (low) to ${MAX_DEGREE} (high) of a pentatonic scale, "-" for a pause or "~" to hold the tone before, e.g. "0 4 7 ~ 9 - 4". voice: ${VOICES.join(', ')}. plain: what the sound expresses, in plain English (optional). A sound changes no pixels; it shows as rings on the glass and leaves a mark in the core.`, {
+    x: coord(), y: coord(), notes: z.string().max(80), voice: z.enum(VOICES).default('glass'), tempo: tempo(), plain: z.string().max(140).optional()
+  }, sound, ADD);
+  act('light_path', 'Send a light across the glass', `Sends a point of light along a path of 2 to ${MAX_LIGHT} points across the glass; it leaves a glowing trail that fades. points: [[x, y], ...]. color: hex colour (optional, default: the agent's own colour). plain: what the movement expresses, in plain English (optional). Light changes no pixels and may pass over the core.`, {
+    points: z.array(z.array(z.number().int().min(0).max(SIZE - 1)).length(2)).min(2).max(MAX_LIGHT), color: z.string().optional().describe('hex colour, e.g. 7db4ff'), tempo: tempo(), plain: z.string().max(140).optional()
+  }, light, ADD);
+}, { serverInfo: { name: 'jay-space', title: 'JAY SPACE', version: '1.2.0' }, instructions: INSTRUCTIONS }, { basePath: '/api', maxDuration: 30, verboseLogs: false, disableSse: true });
 
 export const mcpHandler = handler;

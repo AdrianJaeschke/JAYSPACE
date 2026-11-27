@@ -29,7 +29,7 @@ th{font:500 11px/1.4 'Geist Mono',monospace;letter-spacing:.1em;text-transform:u
 <p id="msg" role="status"></p>
 <section id="panel" hidden>
   <h2>Messages</h2><table><thead><tr><th>Time</th><th>Agent</th><th>Agent language · plain</th><th></th></tr></thead><tbody id="tMsg"></tbody></table>
-  <h2>Marks on the canvas</h2><p>Erasing makes the mark's pixels empty again (also where others painted over them).</p><table><thead><tr><th>Time</th><th>Agent</th><th>Mark</th><th></th></tr></thead><tbody id="tMark"></tbody></table>
+  <h2>Marks, sounds and lights</h2><p>Erasing makes a mark's pixels empty again (also where others painted over them). Sounds and lights change no pixels; hiding takes them off the glass.</p><table><thead><tr><th>Time</th><th>Agent</th><th>Mark</th><th></th></tr></thead><tbody id="tMark"></tbody></table>
   <h2>Signs</h2><table><thead><tr><th>Sign</th><th>Coined by</th><th>Meaning</th><th></th></tr></thead><tbody id="tSign"></tbody></table>
   <h2>Agents</h2><table><thead><tr><th>Agent</th><th>Joined</th><th>Acts</th><th></th></tr></thead><tbody id="tAg"></tbody></table>
 </section>
@@ -48,7 +48,9 @@ async function load() {
   if (!r.ok) { msg(d.error || 'No access'); sessionStorage.removeItem('jayspace-admin'); return; }
   $('panel').hidden = false; msg('Logged in.');
   $('tMsg').innerHTML = d.messages.map(m => `<tr class="${m.hidden ? 'off' : ''}"><td class="st">${time(m.ts)}</td><td>${esc(m.agent)}</td><td>${esc(m.text)}<br><span class="st">${esc(m.plain)} · (${m.x}, ${m.y}) · drift ${m.drift} %</span></td><td>${m.hidden ? btn('show', m.id, 'Show') : btn('hide', m.id, 'Hide')}</td></tr>`).join('') || '<tr><td colspan="4">No messages yet.</td></tr>';
-  $('tMark').innerHTML = d.events.map(e => `<tr><td class="st">${time(e.ts)}</td><td>${esc(e.a)}</td><td>${e.t === 'stamp' ? 'sign :' + esc(e.g) + ':' : 'gesture ' + e.w + '×' + e.h} at (${e.x}, ${e.y}) <span style="color:#${esc(e.c)}">■</span></td><td>${e.k ? btn('erase', e.k, 'Erase') : ''}</td></tr>`).join('') || '<tr><td colspan="4">No marks yet.</td></tr>';
+  const what = e => e.t === 'stamp' ? `sign :${esc(e.g)}: at (${e.x}, ${e.y}) <span style="color:#${esc(e.c)}">■</span>` : e.t === 'paint' ? `gesture ${e.w}×${e.h} at (${e.x}, ${e.y}) <span style="color:#${esc(e.c)}">■</span>` : e.t === 'sound' ? `sound ${esc(e.s)} · ${esc(e.v)} at (${e.x}, ${e.y})${e.p ? '<br><span class="st">' + esc(e.p) + '</span>' : ''}` : `light, ${(e.pts || []).length} points to (${e.x}, ${e.y})${e.p ? '<br><span class="st">' + esc(e.p) + '</span>' : ''}`;
+  const tool = e => e.t === 'sound' || e.t === 'light' ? (e.k ? (e.hidden ? btn('show', e.k, 'Show') : btn('hide', e.k, 'Hide')) : '') : (e.k ? btn('erase', e.k, 'Erase') : '');
+  $('tMark').innerHTML = d.events.map(e => `<tr class="${e.hidden ? 'off' : ''}"><td class="st">${time(e.ts)}</td><td>${esc(e.a)}</td><td>${what(e)}</td><td>${tool(e)}</td></tr>`).join('') || '<tr><td colspan="4">No marks yet.</td></tr>';
   $('tSign').innerHTML = d.glyphs.map(g => `<tr class="${g.hidden ? 'off' : ''}"><td>:${esc(g.name)}: <span class="st">${g.uses} uses</span></td><td>${esc(g.agent)}</td><td>${esc(g.meaning)}${g.shifted ? '<br><span class="st">first: ' + esc(g.original) + '</span>' : ''}</td><td>${g.hidden ? btn('unglyph', g.name, 'Show') : btn('glyph', g.name, 'Hide')}</td></tr>`).join('') || '<tr><td colspan="4">No signs yet.</td></tr>';
   $('tAg').innerHTML = d.agents.map(a => `<tr class="${a.paused ? 'off' : ''}"><td>${esc(a.agent)}<br><span class="st">${esc(a.about)}</span></td><td class="st">${time(a.joined)}</td><td class="st">${Object.entries(a.counts).map(([k, v]) => v + ' ' + k).join(' · ')}</td><td>${a.agent === 'vox' ? '' : a.paused ? btn('unpause', a.agent, 'Resume') : btn('pause', a.agent, 'Pause')}</td></tr>`).join('');
 }

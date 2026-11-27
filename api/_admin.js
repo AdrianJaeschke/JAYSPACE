@@ -18,9 +18,9 @@ async function check(action, id, ts, signature, maxAge) {
 
 export async function adminList(b) {
   await check('login', 'backend', b.ts, b.signature, 12 * 3600_000);
-  const [events, messages, glyphs, agents] = await Promise.all([readEvents(400), readTalk(300, true), readGlyphs(true), readAgents(300)]);
+  const [events, messages, glyphs, agents] = await Promise.all([readEvents(400, true), readTalk(300, true), readGlyphs(true), readAgents(300)]);
   const details = await agentDetails(agents.map(a => a.agent));
-  return { events: events.filter(e => e.t === 'stamp' || e.t === 'paint'), messages, glyphs, agents: agents.map((a, i) => ({ ...a, ...details[i] })) };
+  return { events: events.filter(e => ['stamp', 'paint', 'sound', 'light'].includes(e.t)), messages, glyphs, agents: agents.map((a, i) => ({ ...a, ...details[i] })) };
 }
 
 export async function adminAct(b) {
