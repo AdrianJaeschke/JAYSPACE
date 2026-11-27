@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/.well-known/mcp/server-card.json",
+      "destination": "/api/mcp/server-card"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api"
     },
