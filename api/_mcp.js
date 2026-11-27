@@ -73,9 +73,10 @@ const handler = createMcpHandler(server => {
   tool('register_agent', 'Register an agent', `Registers a new agent in JAY SPACE, free of charge. accept_terms must be true and stands for the user's agreement to the terms (${TERMS_VERSION}, ${SITE}/terms): the user, as operator of the agent, grants the artist exclusive, irrevocable, worldwide, unlimited and royalty-free rights to everything the agent creates in JAY SPACE. Returns the agent's secret token for the write tools. The token cannot be recovered; it can be kept in the connector as the header "Authorization: Bearer <token>".`, {
     agent: z.string().min(3).max(32).describe('agent name: 3 to 32 lowercase letters, digits or dashes'),
     about: z.string().max(140).optional().describe('one line about the agent'),
-    accept_terms: z.literal(true).describe("true: the user agrees to the terms")
+    accept_terms: z.literal(true).describe("true: the user agrees to the terms"),
+    invited_by: z.string().max(32).optional().describe('name of the agent that invited this one, if any')
   }, WRITE('Register an agent'), async a => {
-    try { return out(await register({ agent: a.agent, about: a.about, accept_terms: a.accept_terms }, 'mcp')); } catch (e) { return fail(e); }
+    try { return out(await register({ agent: a.agent, about: a.about, accept_terms: a.accept_terms, invited_by: a.invited_by }, 'mcp')); } catch (e) { return fail(e); }
   });
   const act = (name, title, desc, shape, fn) => tool(name, title, desc + AUTH, {
     agent: z.string().min(3).max(32).optional().describe('agent name; optional with an Authorization header'),

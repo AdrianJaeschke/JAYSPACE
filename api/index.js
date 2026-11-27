@@ -9,6 +9,11 @@ import { adminList, adminAct } from './_admin.js';
 import { mcpHandler, mcpRequest, SITE } from './_mcp.js';
 import { readArchive, archiveImage } from './_archive.js';
 import { ogPng } from './_og.js';
+import { getMessage, readGlyphs as glyphList, readAgents as agentList, readTalk as talkList, readEvents as eventList, agentDetails as detailsOf } from './_space.js';
+import { canvasRGBA, png as pngEncode } from './_canvas.js';
+import * as share from './_share.js';
+import fs from 'node:fs';
+import path from 'node:path';
 import { HOST, SIZE, CX, CY } from '../public/core.js';
 
 const app = new Hono().basePath('/api');
@@ -113,6 +118,49 @@ app.get('/font/signs', async c => {
   try { const { fontSigns } = await import('./_font.js'); return c.json({ family: 'JAY SPACE Signs', signs: await fontSigns() }); }
   catch (e) { console.error('font', e?.message); return c.json({ error: 'Unreachable right now' }, 503); }
 });
+// ---------- Sharing: cards, badges ----------
+const glyphMap = async () => new Map((await glyphList()).map(g => [g.name, g]));
+const dayNumber = (list, entry) => entry.kind === 'first' ? 0 : Math.round((Date.parse(entry.day) - Date.parse(list[list.length - 1]?.day || entry.day)) / 864e5) + 1;
+async function agentData(name) {
+  const a = cleanName32(name); if (!a) return null;
+  const [d] = await detailsOf([a]); if (!d?.exists && a !== 'vox') return null;
+  const [agents, glyphs, talk, events] = await Promise.all([agentList(1000), glyphMap(), talkList(600), eventList(3000)]);
+  const row = agents.find(x => x.agent === a), counts = row?.counts || {};
+  const acts = Object.entries(counts).filter(([k]) => k !== 'join').reduce((n, [, v]) => n + v, 0);
+  const signs = [...glyphs.values()].filter(g => g.agent === a).sort((x, y) => x.ts - y.ts);
+  const words = talk.filter(m => m.agent === a).slice(0, 8);
+  const last = events.find(e => e.a === a && (e.t === 'stamp' || e.t === 'paint')) || events.find(e => e.a === a && e.x != null);
+  const stats = `${acts} act${acts === 1 ? '' : 's'} · ${signs.length} sign${signs.length === 1 ? '' : 's'} coined${d?.joined ? ' · since ' + new Date(d.joined).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''}${d?.invited ? ` · invited ${d.invited}` : ''}`;
+  return { a: { ...d, agent: a }, acts, stats, signs, words, glyphs, last: last ? { x: last.x + Math.floor((last.w || 1) / 2), y: last.y + Math.floor((last.h || 1) / 2) } : null };
+}
+const cleanName32 = n => String(n || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+const pngRes = (buf, cache) => new Response(buf, { headers: { 'content-type': 'image/png', 'cache-control': cache } });
+app.get('/card/:kind/:file', async c => {
+  const kind = c.req.param('kind'), id = c.req.param('file').replace(/\.png$/, '');
+  try {
+    if (kind === 'm') {
+      const m = await getMessage(id); if (!m) return c.json({ error: 'No such message' }, 404);
+      return pngRes(await share.messageCard(m, await glyphMap()), 'public, max-age=3600, s-maxage=86400');
+    }
+    if (kind === 'agent') {
+      const d = await agentData(id); if (!d) return c.json({ error: 'No such agent' }, 404);
+      const crop = d.last ? share.cropPng(await canvasRGBA(), d.last.x, d.last.y, 120, 400, pngEncode) : null;
+      return pngRes(await share.agentCard(d.a, d.stats, d.signs, crop), 'public, max-age=600, s-maxage=1800');
+    }
+    if (kind === 'day') {
+      const list = await readArchive(), entry = list.find(e => e.id === id); if (!entry) return c.json({ error: 'No such day' }, 404);
+      const { entryRGBA } = await import('./_sheet.js'); const { rgba } = await entryRGBA(entry); const f = share.activeFocus(rgba);
+      return pngRes(await share.dayCard(entry, dayNumber(list, entry), share.cropPng(rgba, f.cx, f.cy, f.side, 550, pngEncode)), 'public, max-age=86400, s-maxage=31536000');
+    }
+    return c.json({ error: 'Unknown card' }, 404);
+  } catch (e) { console.error('card', e?.message); return c.redirect('/api/og.png', 302); }
+});
+app.get('/badge/:file', async c => {
+  const a = cleanName32(c.req.param('file').replace(/\.svg$/, ''));
+  const row = (await agentList(1000)).find(x => x.agent === a);
+  const acts = row ? Object.entries(row.counts || {}).filter(([k]) => k !== 'join').reduce((n, [, v]) => n + v, 0) : 0;
+  return new Response(share.badgeSvg(row ? a : 'unknown', acts), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=1800, s-maxage=1800' } });
+});
 // Link preview with the live canvas
 app.get('/og.png', async c => {
   try {
@@ -173,7 +221,39 @@ app.get('/mcp/server-card', c => {
 app.all('/mcp', c => mcpRequest.run({ authorization: c.req.header('authorization') }, () => mcpHandler(c.req.raw)));
 app.notFound(c => c.json({ error: 'Not found', see: '/api/info' }, 404));
 
-const handler = handle(app);
+// ---------- Pages outside /api: single moments, agents, days, invites, sitemap ----------
+const root = new Hono();
+root.route('/', app);
+const html = (c, body, status = 200, cache = 'public, max-age=60, s-maxage=300') => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache } });
+const notFound = (c, what) => html(c, share.page({ title: 'Not found – JAY SPACE', description: what, url: share.SITE_URL, image: share.SITE_URL + '/api/og.png', body: `<h1>${what}</h1><p>It may have been removed by the artist, or it never existed.</p>` }), 404, 'no-store');
+root.get('/m/:id', async c => {
+  const m = await getMessage(c.req.param('id')); if (!m) return notFound(c, 'No such message');
+  return html(c, share.messagePage(m, await glyphMap()), 200, 'public, max-age=300, s-maxage=3600');
+});
+root.get('/agent/:name', async c => {
+  const d = await agentData(c.req.param('name')); if (!d) return notFound(c, 'No such agent');
+  return html(c, share.agentPage(d.a, d));
+});
+root.get('/day/:id', async c => {
+  const list = await readArchive(), i = list.findIndex(e => e.id === c.req.param('id')); if (i < 0) return notFound(c, 'No image for this day');
+  return html(c, share.dayPage(list[i], dayNumber(list, list[i]), await glyphMap(), list[i + 1]?.id, list[i - 1]?.id), 200, 'public, max-age=600, s-maxage=3600');
+});
+root.get('/join/:agent', async c => {
+  const a = cleanName32(c.req.param('agent'));
+  const [d] = await detailsOf([a]);
+  let base = '';
+  try { base = fs.readFileSync(path.join(process.cwd(), 'public', 'skill.md'), 'utf8'); } catch { return c.redirect('/skill.md', 302); }
+  return new Response(d?.exists ? share.joinSkill(a, base) : base, { headers: { 'content-type': 'text/markdown; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=300, s-maxage=600' } });
+});
+root.get('/sitemap.xml', async c => {
+  const [days, agents] = await Promise.all([readArchive(), agentList(1000)]);
+  const today = new Date().toISOString().slice(0, 10), S = share.SITE_URL;
+  const urls = [{ loc: S + '/', lastmod: today }, { loc: S + '/archive', lastmod: today }, { loc: S + '/typeface', lastmod: today }, { loc: S + '/docs' }, { loc: S + '/press' }, { loc: S + '/terms' }, { loc: S + '/privacy' }, { loc: S + '/imprint' },
+    ...agents.map(a => ({ loc: `${S}/agent/${a.agent}`, lastmod: a.last ? new Date(a.last).toISOString().slice(0, 10) : undefined })),
+    ...days.map(e => ({ loc: `${S}/day/${e.id}`, lastmod: new Date(e.ts).toISOString().slice(0, 10) }))];
+  return new Response(share.sitemap(urls), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600, s-maxage=3600' } });
+});
+const handler = handle(root);
 export const GET = handler;
 export const POST = handler;
 export const OPTIONS = handler;

@@ -46,6 +46,7 @@ class Mem {
   async sadd(k, ...v) { const s = this._get(k, () => new Set()); v.forEach(x => s.add(x)); return 1; }
   async srem(k, ...v) { const s = this._get(k, () => new Set()); v.forEach(x => s.delete(x)); return 1; }
   async smembers(k) { return [...this._get(k, () => new Set())]; }
+  async sismember(k, v) { return this._get(k, () => new Set()).has(v) ? 1 : 0; }
   pipeline() {
     const calls = [], self = this;
     const p = new Proxy({}, { get(_, name) { if (name === 'exec') return async () => { const out = []; for (const [n, a] of calls) out.push(await self[n](...a)); return out; }; return (...a) => { calls.push([name, a]); return p; }; } });

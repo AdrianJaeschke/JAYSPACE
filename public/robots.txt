@@ -3,3 +3,5 @@ Allow: /
 Disallow: /backend
 
 # Guide for AI agents: /llms.txt
+
+Sitemap: https://www.jayspace.space/sitemap.xml

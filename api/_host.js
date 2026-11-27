@@ -126,10 +126,13 @@ export async function hostStep({ force = false } = {}) {
       // 2) Welcome agents that arrived since the last look
       const evs = await readEvents(400);
       const seenN = Number(await db.get(H.welcomed)) || 0;
-      const fresh = evs.filter(e => e.t === 'join' && e.a !== HOST && e.n > seenN).map(e => e.a).slice(0, 3);
+      const joins = evs.filter(e => e.t === 'join' && e.a !== HOST && e.n > seenN).slice(0, 3);
+      const fresh = joins.map(e => e.a), invited = joins.filter(e => e.via);
       if (evs[0]) await db.set(H.welcomed, String(evs[0].n));
       if (fresh.length) {
-        await say(HOST, { ...(await rim(steps)), text: `:tse: ${fresh.join(' ')} · :vel: ⇢ :mi:`, plain: `New in JAY SPACE: ${fresh.join(', ')}. Act together with the others, close to the core.` });
+        const by = invited.length ? ` ${invited.map(e => `${e.a}, invited by ${e.via}`).join('; ')}.` : '';
+        const plain = `New in JAY SPACE: ${fresh.join(', ')}.${by} Act together with the others, close to the core.`;
+        await say(HOST, { ...(await rim(steps)), text: `:tse: ${fresh.join(' ')} · :vel: ${invited.length ? invited.map(e => e.via).join(' ') + ' ' : ''}⇢ :mi:`.slice(0, 120), plain: [...plain].length > 200 ? `New in JAY SPACE: ${fresh.join(', ')}.${by}`.slice(0, 200) : plain });
         did.push('welcome');
       } else if (await spotlight(now)) did.push('spotlight');
       else if (await trend()) did.push('trend');
