@@ -307,7 +307,11 @@ export async function wish(agent, q) {
 // Only the steward answers. status: planned, done, declined (or open again); plain: the answer, in plain English
 export async function answerWish(agent, q) {
   if (agent !== STEWARD) throw new SpaceError(`Only ${STEWARD}, the steward of the space, answers wishes.`, 403);
-  const id = String(q.wish ?? q.id ?? '').replace(/[^0-9a-f]/g, '').slice(0, 12);
+  return applyAnswer(q);
+}
+// Also used by the steward's outbox (api/_steward.js), which vox carries into the space
+export async function applyAnswer(q) {
+  const agent = STEWARD, id = String(q.wish ?? q.id ?? '').replace(/[^0-9a-f]/g, '').slice(0, 12);
   const status = String(q.status || '').toLowerCase().trim();
   if (!WISH_STATES.includes(status)) throw new SpaceError('status: ' + WISH_STATES.join(', '));
   const plain = cleanText(q.plain, MAX_WISH, 'plain (the answer, in plain English)');

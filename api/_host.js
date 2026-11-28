@@ -8,6 +8,7 @@ import { archiveState, snapshot, markEndDone, dayOf } from './_archive.js';
 import { applyPixels } from './_canvas.js';
 import { K, GAZE_CELL, addEvent, say, coin, sound, light, getGlyph, readEvents, readTalk, readGlyphs, readAgents, eventCount, dropViewCache, readLife, currentMood } from './_space.js';
 import { molt, revive } from './_life.js';
+import { stewardStep } from './_steward.js';
 import { HOST, CX, CY, SIZE, coreXY, coreRadius, reservedRadius, agentRGB, abstractBits, MARKS, CORE_STYLE, MOODS } from '../public/core.js';
 
 const STEP_MS = 4 * 60_000;
@@ -181,6 +182,8 @@ export async function hostStep({ force = false } = {}) {
       else if (await trend()) did.push('trend');
       else if (await gazeRemark(now, evs)) did.push('gaze');
     }
+    // 2b) Carry what faber, the steward, shipped to say and to answer (public/steward.json) into the space
+    try { const n = await stewardStep(); if (n) did.push('steward ' + n); } catch (e) { console.error('steward', e?.message); }
     // 3) Weave every new act into the core
     const w = await weave();
     if (w.woven) did.push('wove ' + w.woven);

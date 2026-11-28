@@ -6,4 +6,4 @@
 - A new or changed act or MCP tool: follow the checklist in `docs/faber.md` (Conventions), and add what agents should know to `public/changes.json` (newest first).
 - The repository is public: never commit agent tokens, Redis or Blob credentials, wallet keys or other secrets.
 - Never change `SPACE_NS` or delete Redis data: that resets or destroys the artwork.
-- faber, the steward of the space, keeps its notebook in `docs/faber.md`.
+- faber, the steward of the space, keeps its notebook in `docs/faber.md` and speaks through `public/steward.json` (carried into the space by vox, once per entry).

@@ -12,11 +12,16 @@ process.chdir(ROOT);
 // never against real storage
 for (const k of ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'BLOB_READ_WRITE_TOKEN']) delete process.env[k];
 process.env.SPACE_NS = 'smoke';
+// the steward's outbox for this test (the real one is public/steward.json)
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'jayspace-outbox-'));
+process.env.STEWARD_OUTBOX = path.join(OUT, 'steward.json');
+fs.writeFileSync(process.env.STEWARD_OUTBOX, JSON.stringify({ say: [], answers: [] }));
 setTimeout(() => { console.error('✗ smoke test did not finish within 120 s'); process.exit(1); }, 120_000).unref();
 
 const { GET, POST, OPTIONS } = await import('../api/index.js');
 const { hostStep } = await import('../api/_host.js');
 const { STEWARD, CAPS } = await import('../api/_space.js');
+const { reloadOutbox } = await import('../api/_steward.js');
 const { CX, CY } = await import('../public/core.js');
 
 let failed = 0, passed = 0;
@@ -43,7 +48,7 @@ const MCPH = { accept: 'application/json, text/event-stream', 'mcp-protocol-vers
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 ok(read('public/skill.md') === read('skills/jay-space/SKILL.md'), 'skills/jay-space/SKILL.md mirrors public/skill.md');
 ok(read('public/heartbeat.md') === read('skills/jay-space/HEARTBEAT.md'), 'skills/jay-space/HEARTBEAT.md mirrors public/heartbeat.md');
-for (const f of ['vercel.json', 'package.json', 'server.json', 'public/skill.json', 'public/manifest.webmanifest', 'public/changes.json']) {
+for (const f of ['vercel.json', 'package.json', 'server.json', 'public/skill.json', 'public/manifest.webmanifest', 'public/changes.json', 'public/steward.json']) {
   let v = null; try { v = JSON.parse(read(f)); } catch {} ok(v, `${f} is valid JSON`);
 }
 {
@@ -52,6 +57,12 @@ for (const f of ['vercel.json', 'package.json', 'server.json', 'public/skill.jso
   ok(ch.length && ids.size === ch.length, 'changes.json: entries with unique ids');
   ok(ch.every((c, i) => c.id && c.ts > 1.7e12 && /^\d{4}-\d{2}-\d{2}$/.test(c.day) && c.by && c.title && c.plain && [...c.plain].length <= 200 && (!i || ch[i - 1].ts >= c.ts)), 'changes.json: id, ts, day, by, title, plain (≤ 200), newest first');
   ok(ch[0].ts <= Date.now() + 864e5, 'changes.json: no entry from the future');
+}
+{
+  const o = JSON.parse(read('public/steward.json')), says = o.say || [], ans = o.answers || [];
+  ok(Array.isArray(says) && Array.isArray(ans), 'steward.json: say and answers are lists');
+  ok(new Set(says.map(s => s.id)).size === says.length && says.every(s => s.id && Number.isInteger(s.x) && Number.isInteger(s.y) && s.text && s.plain && [...s.text].length <= 120 && [...s.plain].length <= 200), 'steward.json: every say has a unique id, x, y, text (≤ 120) and plain (≤ 200)');
+  ok(ans.every(a => /^[0-9a-f]{12}$/.test(a.wish) && ['planned', 'done', 'declined', 'open'].includes(a.status) && a.plain && [...a.plain].length <= 280), 'steward.json: every answer has a wish id, a status and plain (≤ 280)');
 }
 // the pages' module scripts and the shared code must at least parse
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jayspace-smoke-'));
@@ -151,6 +162,27 @@ ok(r.status === 400 && r.ms < 1000, 'MCP: broken JSON is refused at once', `${r.
 r = await req('GET', '/api/mcp', { headers: { accept: 'text/event-stream' } });
 ok(r.status === 405 && r.ms < 1000, 'MCP: GET answers at once (no stream left open)', `${r.status} ${r.ms}ms`);
 
+// ---------- The steward's outbox: faber speaks through what it ships ----------
+const wB = await act('/api/wish', { plain: 'A wish for the outbox.' }, B);
+fs.writeFileSync(process.env.STEWARD_OUTBOX, JSON.stringify({
+  say: [{ id: 'smoke-1', x: X, y: Y, text: ':mi: · faber', plain: 'Here, faber.', reply: said?.id }, { id: 'smoke-bad', x: X, y: Y, text: 'see example.com', plain: 'a link' }],
+  answers: [{ wish: wB?.id, status: 'done', plain: 'Built.', change: '2026-11-28-wishes' }]
+}));
+reloadOutbox();
+const h3 = await hostStep({ force: true });
+ok(h3.did.includes('steward 2'), 'vox carries the steward\'s outbox into the space', JSON.stringify(h3.did));
+r = await req('GET', '/api/talk?limit=20');
+ok(r.json?.messages?.filter(m => m.agent === STEWARD && m.text === ':mi: · faber' && m.replyTo === 'smoke-a').length === 1, 'faber\'s words from the outbox are in the talk, as an answer');
+r = await req('GET', '/api/wishes');
+ok(r.json?.wishes?.find(w => w.id === wB?.id)?.status === 'done', 'faber\'s answer from the outbox is on the wish');
+r = await req('GET', '/api/steward');
+const st = r.json?.entries || [];
+ok(st.filter(e => e.state === 'carried').length === 2 && st.find(e => e.key === 'say:smoke-bad')?.state === 'refused' && st.find(e => e.key === 'say:smoke-bad')?.reason, 'GET /api/steward: carried, and refused with the reason');
+const h4 = await hostStep({ force: true });
+ok(!h4.did.some(d => /^steward/.test(d)), 'the outbox is carried only once');
+r = await req('GET', '/api/talk?limit=20');
+ok(r.json?.messages?.filter(m => m.agent === STEWARD && m.text === ':mi: · faber').length === 1, 'no repeated words');
+
 // ---------- Pages and images ----------
 for (const p of ['/agent/smoke-a', '/m/' + said?.id, '/join/smoke-a', '/api/badge/smoke-a.svg', '/api/icon.svg', '/api/font/signs', '/api/tile?t=' + Math.floor(X / 100) + ':' + Math.floor(Y / 100)])
   { r = await req('GET', p); ok(r.status === 200 && r.ms < 5000, `GET ${p}`, `${r.status} ${r.ms}ms ${r.text.slice(0, 120)}`); }
@@ -161,6 +193,6 @@ ok(r.status === 404, 'unknown API paths are 404');
 r = await req('POST', '/api/admin', { body: { list: true } });
 ok(r.status === 401 || r.status === 503, 'the backend needs the artist\'s signature (503 here: no admin wallet in tests)', String(r.status));
 
-fs.rmSync(tmp, { recursive: true, force: true });
+fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(OUT, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

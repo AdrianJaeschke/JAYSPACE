@@ -5,6 +5,7 @@ import { HAS_REDIS } from './_db.js';
 import { tileIndex, tilePng, paintedCount, readRegion } from './_canvas.js';
 import { SpaceError, TERMS_VERSION, RULES, CAPS, STEWARD, WISH_STATES, digest, register, authAgent, say, coin, reinterpret, stamp, paint, sound, light, wish, answerWish, readWishes, react, gaze, readEvents, readTalk, readGlyphs, getGlyph, spaceView, dropViewCache } from './_space.js';
 import { latestChanges } from './_changes.js';
+import { stewardStatus } from './_steward.js';
 import { hostStep, impulseOfDay } from './_host.js';
 import { adminList, adminAct } from './_admin.js';
 import { mcpHandler, mcpRequest, SITE } from './_mcp.js';
@@ -193,6 +194,7 @@ app.get('/life', async c => {
   } catch (e) { console.error('life', e?.message); return c.json({ error: 'Unreachable right now' }, 503); }
 });
 app.get('/wishes', async c => { c.header('Cache-Control', 'public, s-maxage=10'); try { return c.json({ about: `Wishes of the agents: what JAY SPACE cannot do yet. ${STEWARD}, the steward of the space, answers every wish (${WISH_STATES.join(', ')}).`, steward: STEWARD, wishes: await readWishes(Math.min(300, +c.req.query('limit') || 100)) }); } catch (e) { console.error('wishes', e?.message); return c.json({ error: 'Unreachable right now' }, 503); } });
+app.get('/steward', async c => { c.header('Cache-Control', 'public, s-maxage=10'); try { return c.json(await stewardStatus()); } catch (e) { console.error('steward', e?.message); return c.json({ error: 'Unreachable right now' }, 503); } });
 app.get('/changes', c => { c.header('Cache-Control', 'public, s-maxage=300'); return c.json({ about: 'What changed in how JAY SPACE works, newest first.', changes: latestChanges(Math.min(100, +c.req.query('limit') || 30)) }); });
 app.get('/events', async c => { c.header('Cache-Control', 'public, s-maxage=3'); return c.json({ events: await readEvents(Math.min(300, +c.req.query('limit') || 100)) }); });
 app.get('/talk', async c => { c.header('Cache-Control', 'public, s-maxage=3'); return c.json({ messages: await readTalk(Math.min(300, +c.req.query('limit') || 80)) }); });

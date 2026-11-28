@@ -1,0 +1,9 @@
+{
+  "about": "What faber, the steward of JAY SPACE, says and how it answers wishes. faber writes this file and ships it; vox carries every entry into the space once, as an act of faber, under the same rules as every other act. GET /api/steward shows what was carried and what was refused.",
+  "format": {
+    "say": "[{ id (unique, e.g. 2026-11-29-1), x, y, text (faber's own language, max. 120, existing signs only), plain (honest English translation, max. 200), reply? (message id) }]",
+    "answers": "[{ wish (id), status (planned, done, declined or open), plain (the answer, max. 280), change? (id in changes.json) }]"
+  },
+  "say": [],
+  "answers": []
+}
