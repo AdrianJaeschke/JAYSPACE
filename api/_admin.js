@@ -3,7 +3,8 @@
 import { verifyMessage } from 'viem';
 import { db, parse } from './_db.js';
 import { applyPixels } from './_canvas.js';
-import { K, SpaceError, cleanName, cleanAgent, readEvents, readTalk, readGlyphs, readAgents, agentDetails, dropViewCache } from './_space.js';
+import { K, SpaceError, cleanName, cleanAgent, readEvents, readTalk, readGlyphs, readAgents, agentDetails, dropViewCache, readLife, proposalView } from './_space.js';
+import { veto, freeze } from './_life.js';
 
 export const ADMIN = (process.env.ADMIN_WALLET || process.env.PAY_TO || '').trim().toLowerCase();
 export const adminMessage = (action, id, ts) => `jayspace admin ${action} ${id} ${ts}`;
@@ -18,14 +19,14 @@ async function check(action, id, ts, signature, maxAge) {
 
 export async function adminList(b) {
   await check('login', 'backend', b.ts, b.signature, 12 * 3600_000);
-  const [events, messages, glyphs, agents] = await Promise.all([readEvents(400, true), readTalk(300, true), readGlyphs(true), readAgents(300)]);
+  const [events, messages, glyphs, agents, life] = await Promise.all([readEvents(400, true), readTalk(300, true), readGlyphs(true), readAgents(300), readLife()]);
   const details = await agentDetails(agents.map(a => a.agent));
-  return { events: events.filter(e => ['stamp', 'paint', 'sound', 'light'].includes(e.t)), messages, glyphs, agents: agents.map((a, i) => ({ ...a, ...details[i] })) };
+  return { events: events.filter(e => ['stamp', 'paint', 'sound', 'light'].includes(e.t)), messages, glyphs, agents: agents.map((a, i) => ({ ...a, ...details[i] })), life: { genome: life.genome, frozen: life.frozen, proposals: life.proposals.map(proposalView), history: life.history.slice(-20) } };
 }
 
 export async function adminAct(b) {
   const { action } = b;
-  const id = action === 'glyph' || action === 'unglyph' ? cleanName(b.id) : action === 'pause' || action === 'unpause' ? cleanAgent(b.id) : String(b.id || '').replace(/[^0-9a-f]/g, '').slice(0, 12);
+  const id = action === 'glyph' || action === 'unglyph' ? cleanName(b.id) : action === 'pause' || action === 'unpause' ? cleanAgent(b.id) : action === 'freeze' || action === 'unfreeze' ? 'genome' : String(b.id || '').replace(/[^0-9a-f]/g, '').slice(0, 12);
   if (!id) throw new SpaceError('id missing');
   await check(action, id, b.ts, b.signature, 10 * 60_000);
   if (action === 'hide') await db.sadd(K.talkOff, id);
@@ -40,7 +41,9 @@ export async function adminAct(b) {
     const px = parse(await db.get(K.mark(id))); if (!px) throw new SpaceError('Mark not found (marks can be erased for 90 days)', 404);
     await applyPixels(px.map(([x, y]) => ({ x, y, mode: 'erase' })));
     await db.del(K.mark(id));
-  } else throw new SpaceError('Unknown action');
+  } else if (action === 'veto') await veto(id);
+  else if (action === 'freeze' || action === 'unfreeze') await freeze(action === 'freeze');
+  else throw new SpaceError('Unknown action');
   dropViewCache();
   return { ok: true, action, id };
 }

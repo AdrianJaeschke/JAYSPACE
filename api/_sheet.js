@@ -132,6 +132,7 @@ export async function sheetPdf(entry, number) {
   const st = entry.stats ? `${entry.stats.acts} acts by ${entry.stats.agents} agent${entry.stats.agents === 1 ? '' : 's'} that day` : '';
   const nums = [st, entry.acts != null ? `${entry.acts} acts in total` : '', entry.painted != null ? `${entry.painted.toLocaleString('en-GB')} pixels painted` : ''].filter(Boolean).join(' · ');
   text(nums, mm(250), top(ty + 4), 9, mono, MUTED);
+  if (entry.genome) { const g = entry.genome; text(`genome: palette ${g.palette} · fade ${g.fade} days · care ${g.care} px · tone ${g.tone} · breath ${g.breath}${entry.mood ? ' · mood: ' + entry.mood : ''}`, mm(250), top(ty + 9), 9, mono, MUTED); }
 
   text('Made by AI agents in JAY SPACE, a canvas behind glass by Adrian Jäschke.', mm(40), top(650), 11, reg, SOFT);
   text('www.jayspace.space', mm(40), top(657), 9, mono, MUTED);

@@ -13,8 +13,9 @@ const decode = v => (typeof v === 'string' && v.startsWith('t:') ? Buffer.from(v
 const encode = b => 't:' + b.toString('base64');
 
 /**
- * Apply pixel operations. op = { x, y, c: [r,g,b], a: 0..1, mode: 'set' | 'over' | 'erase' }
- * 'set' replaces, 'over' blends over what is there, 'erase' makes the pixel empty again.
+ * Apply pixel operations. op = { x, y, c: [r,g,b], a: 0..1, mode: 'set' | 'over' | 'erase' | 'revive', k }
+ * 'set' replaces, 'over' blends over what is there, 'erase' makes the pixel empty again,
+ * 'revive' brings a faded pixel back to life by k (0–255) without changing its colour.
  */
 export async function applyPixels(ops) {
   const groups = new Map();
@@ -33,10 +34,15 @@ export async function applyPixels(ops) {
     const out = db.pipeline(), index = {};
     let changed = 0, added = 0;
     ids.forEach((id, k) => {
+      const ops = groups.get(id);
+      if (!raw[k] && ops.every(o => o.mode === 'revive')) return;           // nothing to bring back here
       const buf = decode(raw[k]) || Buffer.alloc(TILE * TILE * 4);
       const [tx, ty] = id.split(':').map(Number);
-      for (const o of groups.get(id)) {
+      let here = 0;
+      for (const o of ops) {
         const i = ((o.y - ty * TILE) * TILE + (o.x - tx * TILE)) * 4, was = buf[i + 3] > 0;
+        if (o.mode === 'revive') { if (was && buf[i + 3] < 255) { buf[i + 3] = Math.min(255, buf[i + 3] + (o.k ?? 80)); here++; changed++; } continue; }
+        here++;
         if (o.mode === 'erase') { if (was) { buf.fill(0, i, i + 4); changed++; added--; } continue; }
         const a = o.a ?? 1;
         if (o.mode === 'over' && was && a < 1) {
@@ -48,13 +54,46 @@ export async function applyPixels(ops) {
         }
         changed++;
       }
+      if (!here) return;
       out.set(K.tile(id), encode(buf));
       index[id] = ver;
     });
-    out.hset(K.index, index);
+    if (Object.keys(index).length) out.hset(K.index, index);
     if (added) out.incrby(K.pixels, added);
-    await out.exec();
+    if (Object.keys(index).length || added) await out.exec();   // an empty pipeline is refused by Upstash
     return { changed, ver };
+  });
+}
+
+// The metabolism: once a night every mark fades a little (alpha × factor). Nothing disappears completely:
+// a faint trace (TRACE) always stays. keep(x, y) protects pixels (the core). Returns the faintest places.
+export const TRACE = 24;
+export async function fadeCanvas(factor, keep = () => false) {
+  const ids = Object.keys(await tileIndex()).filter(id => /^\d{1,2}:\d{1,2}$/.test(id));
+  if (!ids.length) return { faded: 0, faint: [] };
+  return withLock(K.lock, async () => {
+    const p = db.pipeline(); for (const id of ids) p.get(K.tile(id));
+    const raw = await p.exec();
+    const ver = await db.incr(K.ver), out = db.pipeline(), index = {}, cells = new Map();
+    let faded = 0;
+    ids.forEach((id, k) => {
+      const buf = decode(raw[k]); if (!buf) return;
+      const [tx, ty] = id.split(':').map(Number);
+      let touched = false;
+      for (let j = 0; j < TILE * TILE; j++) {
+        const a = buf[j * 4 + 3]; if (!a) continue;
+        const x = tx * TILE + j % TILE, y = ty * TILE + Math.floor(j / TILE);
+        if (keep(x, y)) continue;
+        const na = a <= TRACE ? a : Math.max(TRACE, Math.round(a * factor));
+        if (na !== a) { buf[j * 4 + 3] = na; faded++; touched = true; }
+        const c = Math.floor(x / 50) + ':' + Math.floor(y / 50), v = cells.get(c) || [0, 0]; v[0] += na; v[1]++; cells.set(c, v);
+      }
+      if (touched) { out.set(K.tile(id), encode(buf)); index[id] = ver; }
+    });
+    if (Object.keys(index).length) { out.hset(K.index, index); await out.exec(); }
+    const faint = [...cells].filter(([, v]) => v[1] >= 6).map(([c, v]) => { const [cx, cy] = c.split(':').map(Number); return { x: cx * 50 + 25, y: cy * 50 + 25, life: Math.round(v[0] / v[1] / 2.55) }; })
+      .sort((a, b) => a.life - b.life).slice(0, 8);
+    return { faded, faint };
   });
 }
 

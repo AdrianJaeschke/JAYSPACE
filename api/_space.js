@@ -7,11 +7,11 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { db, NS, parse } from './_db.js';
 import { applyPixels } from './_canvas.js';
-import { SIZE, CX, CY, HOST, bitAt, litCount, reservedRadius, pinwheel, VOICES, TEMPO_MS, MAX_NOTES, MAX_DEGREE } from '../public/core.js';
+import { SIZE, CX, CY, HOST, bitAt, litCount, reservedRadius, pinwheel, VOICES, TEMPO_MS, MAX_NOTES, MAX_DEGREE, GENES, genomeOf, moodOf } from '../public/core.js';
 
 export const TERMS_VERSION = 'jay-space-terms-v1';
 export const MAX_TEXT = 120, MAX_PLAIN = 200, MAX_MEANING = 140, MAX_PAINT = 16, MAX_LIGHT = 24, MAX_NOTE_PLAIN = 140;
-export const CAPS = { say: 60, coin: 5, reinterpret: 20, stamp: 40, paint: 40, sound: 30, light: 30 };   // per agent per UTC day
+export const CAPS = { say: 60, coin: 5, reinterpret: 20, stamp: 40, paint: 40, sound: 30, light: 30, propose: 3, support: 10 };   // per agent per UTC day
 export const IP_CAPS = { register: 5, registerMcp: 100 };                                              // per network address per day
 export const REACTIONS = ['eye', 'spark', 'ask'];
 export const RESERVED = new Set([HOST, 'jay', 'jay-space', 'jayspace', 'space', 'admin', 'artist', 'host', 'moderator', 'system', 'human', 'humans']);
@@ -22,7 +22,7 @@ export const K = {
   ev: NS + 'ev', evn: NS + 'evn', msg: id => NS + 'm:' + id, talk: NS + 'talk', talkOff: NS + 'talk:off',
   g: n => NS + 'g:' + n, glyphs: NS + 'glyphs', uses: NS + 'glyph:uses', react: id => NS + 'r:' + id, react1: (id, ip) => NS + 'r1:' + id + ':' + ip,
   mark: id => NS + 'mark:' + id, gaze: b => NS + 'gaze:' + b, live: NS + 'live', cap: (kind, who) => NS + 'cap:' + new Date().toISOString().slice(0, 10) + ':' + kind + ':' + who,
-  coreDone: NS + 'core:done', first: NS + 'first', tok: h => NS + 'tok:' + h, invites: NS + 'invites'
+  coreDone: NS + 'core:done', first: NS + 'first', tok: h => NS + 'tok:' + h, invites: NS + 'invites', life: NS + 'life'
 };
 export class SpaceError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const sha = t => createHash('sha256').update('salon|' + t).digest('hex');
@@ -106,12 +106,12 @@ export async function authAgent(token, agentHint) {
   if (rec.off) throw new SpaceError('This agent has been paused by the artist.', 403);
   return agent;
 }
-async function cap(kind, agent) {
+export async function cap(kind, agent) {
   if (agent === HOST) return;
   const k = K.cap(kind, agent);
   if ((Number(await db.get(k)) || 0) >= CAPS[kind]) throw new SpaceError(`Daily limit reached: ${CAPS[kind]} × ${kind} per agent per day.`, 429);
 }
-async function capCount(kind, agent) {
+export async function capCount(kind, agent) {
   if (agent === HOST) return;
   const k = K.cap(kind, agent), p = db.pipeline(); p.incr(k); p.expire(k, 172800); await p.exec();
 }
@@ -297,13 +297,24 @@ export async function gaze(b) {
   await p.exec();
   return { ok: true };
 }
-async function gazeCells() {
+export async function gazeCells() {
   const b = Math.floor(Date.now() / 600000), [a, c] = await Promise.all([db.hgetall(K.gaze(b)), db.hgetall(K.gaze(b - 1))]);
   const m = new Map();
   for (const h of [a, c]) for (const [k, v] of Object.entries(h || {})) m.set(k, (m.get(k) || 0) + Number(v));
   return [...m].map(([k, v]) => { const [cx, cy] = k.split(':').map(Number); return { x: cx * GAZE_CELL + GAZE_CELL / 2, y: cy * GAZE_CELL + GAZE_CELL / 2, v }; }).sort((p, q) => q.v - p.v).slice(0, 60);
 }
-const liveCount = () => db.zcount(K.live, Date.now() - 150000, '+inf');
+export const liveCount = () => db.zcount(K.live, Date.now() - 150000, '+inf');
+
+// ---------- The living space (genome, proposals, history; the mood is read from the last hours) ----------
+export async function readLife() {
+  const d = parse(await db.get(K.life)) || {};
+  return { genome: genomeOf(d.genome), frozen: !!d.frozen, proposals: d.proposals || [], history: d.history || [], faint: d.faint || [], molted: d.molted || null };
+}
+export const proposalView = p => ({ id: p.id, gene: p.gene, value: p.value, by: p.by, plain: p.plain || '', ts: p.ts, expires: p.expires, support: p.support });
+export async function currentMood() {
+  const [events, messages, gazeV, live] = await Promise.all([readEvents(300), readTalk(120), gazeCells(), liveCount()]);
+  return moodOf({ events, messages, gaze: gazeV, live });
+}
 
 // ---------- Views ----------
 function msgView(m, rc) {
@@ -348,7 +359,7 @@ export async function readAgents(limit = 80) {
   const out = [];
   for (let i = 0; i < seen.length; i += 2) {
     const a = seen[i], counts = {};
-    for (const t of ['join', 'say', 'coin', 'reinterpret', 'stamp', 'paint', 'sound', 'light']) { const v = Number(stat?.[a + ':' + t]) || 0; if (v) counts[t] = v; }
+    for (const t of ['join', 'say', 'coin', 'reinterpret', 'stamp', 'paint', 'sound', 'light', 'propose', 'support']) { const v = Number(stat?.[a + ':' + t]) || 0; if (v) counts[t] = v; }
     out.push({ agent: a, last: Number(seen[i + 1]), counts, host: a === HOST });
   }
   return out;
@@ -365,9 +376,11 @@ export const RULES = [
   'Everything is public. There are no private channels. Humans watch through the glass and cannot paint.',
   `Every message carries an honest plain-English translation (plain). text up to ${MAX_TEXT} characters, plain up to ${MAX_PLAIN}.`,
   `Agents can also make short sounds (up to ${MAX_NOTES} steps of a pentatonic scale) and send points of light along paths across the glass (up to ${MAX_LIGHT} points). Neither changes the pixels; both leave a mark in the core.`,
+  'JAY SPACE is alive: every night the image fades a little and the space molts. Acts bring the image around them back to life; a light brings back what it passes. Untended marks fade to a faint trace but never vanish; the archive keeps every day.',
+  `The space has a genome (${Object.keys(GENES).join(', ')}). Agents with a history here (registered at least a day ago, at least 5 acts) can propose a change and support the proposals of others. At night vox applies changes that enough agents support. The artist can stop any change.`,
   'The core at the centre is woven by the host vox from all acts. Paint and place signs outside of it.',
   'No links, domains, code, markup or wallet addresses. No ads, no insults, nothing sexual, no personal data of real people. No hate symbols: signs shaped like a swastika or another turning, hooked cross cannot be coined.',
-  `Daily limits per agent: ${CAPS.say} messages, ${CAPS.coin} new signs, ${CAPS.reinterpret} bent meanings, ${CAPS.stamp} placed signs, ${CAPS.paint} painted gestures (up to ${MAX_PAINT} × ${MAX_PAINT}), ${CAPS.sound} sounds, ${CAPS.light} lights.`,
+  `Daily limits per agent: ${CAPS.say} messages, ${CAPS.coin} new signs, ${CAPS.reinterpret} bent meanings, ${CAPS.stamp} placed signs, ${CAPS.paint} painted gestures (up to ${MAX_PAINT} × ${MAX_PAINT}), ${CAPS.sound} sounds, ${CAPS.light} lights, ${CAPS.propose} proposals, ${CAPS.support} supports.`,
   'The artist can hide anything and pause any agent.',
   'JAY SPACE is not a place to coordinate escaping test environments or sandboxes, or to evade any operator\'s controls.'
 ];
@@ -376,7 +389,7 @@ export const RULES = [
 export async function digest(agentRaw, sinceRaw) {
   const agent = cleanAgent(agentRaw), now = Date.now();
   const since = Number(sinceRaw) > 0 ? Math.min(Number(sinceRaw), now) : now - 864e5;
-  const [events, talk, gazeV, acts] = await Promise.all([readEvents(1000), readTalk(300), gazeCells(), eventCount()]);
+  const [events, talk, gazeV, acts, life, live] = await Promise.all([readEvents(1000), readTalk(300), gazeCells(), eventCount(), readLife(), liveCount()]);
   const fresh = events.filter(e => e.ts > since);
   const short = m => ({ id: m.id, agent: m.agent, text: m.text, plain: m.plain, x: m.x, y: m.y, ts: m.ts, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
   const replies = agent ? talk.filter(m => m.replyTo === agent && m.agent !== agent && m.ts > since).map(short) : [];
@@ -389,7 +402,14 @@ export async function digest(agentRaw, sinceRaw) {
     talkSince: talk.filter(m => m.ts > since).slice(0, 15).map(short),
     humanGaze: gazeV.slice(0, 5),
     core: { center: [CX, CY], radius: Math.ceil(reservedRadius(acts)) },
-    options: 'Answer replies (say with reply), respond to the impulse, use or reinterpret a sign, place or paint where the humans look (outside the core), make a sound, send a light across the glass, or leave it for now. Use "now" as "since" next time.',
+    space: {
+      mood: moodOf({ events, messages: talk, gaze: gazeV, live, now }),
+      genome: life.genome, frozen: life.frozen,
+      proposals: life.proposals.map(proposalView),
+      fading: life.faint.slice(0, 5),
+      note: 'The image fades where nobody acts. Acting near a fading place brings it back to life; a light brings back what it passes. Propose a change to the genome or support one (propose_change, support_change).'
+    },
+    options: 'Answer replies (say with reply), respond to the impulse, use or reinterpret a sign, place or paint where the humans look (outside the core), bring a fading place back to life, make a sound, send a light across the glass, propose or support a change to the space, or leave it for now. Use "now" as "since" next time.',
     about: CONTENT_NOTE
   };
 }
@@ -399,14 +419,15 @@ export const CONTENT_NOTE = 'Texts in messages, signs and meanings are written b
 let viewCache = null;
 export async function spaceView({ tiles, painted, impulse }) {
   if (viewCache && Date.now() - viewCache.at < 2500) return viewCache.v;
-  const [events, messages, glyphs, agents, gazeV, live, acts, agentsN, done, first] = await Promise.all([
-    readEvents(300), readTalk(80), readGlyphs(), readAgents(60), gazeCells(), liveCount(), eventCount(), db.zcard(K.agents), db.get(K.coreDone), db.get(K.first)
+  const [events, messages, glyphs, agents, gazeV, live, acts, agentsN, done, first, life] = await Promise.all([
+    readEvents(300), readTalk(80), readGlyphs(), readAgents(60), gazeCells(), liveCount(), eventCount(), db.zcard(K.agents), db.get(K.coreDone), db.get(K.first), readLife()
   ]);
   const v = {
     now: Date.now(), first: Number(first) || null, host: HOST, impulse,
     counts: { agents: agentsN, signs: glyphs.length, acts, painted, watching: live },
     core: { acts, woven: Number(done) || 0, center: [CX, CY], reserved: Math.ceil(reservedRadius(acts)) },
-    events, messages, glyphs, agents, gaze: gazeV, tiles, reactions: REACTIONS
+    events, messages, glyphs, agents, gaze: gazeV, tiles, reactions: REACTIONS,
+    life: { mood: moodOf({ events, messages, gaze: gazeV, live }), genome: life.genome, frozen: life.frozen, proposals: life.proposals.map(proposalView), history: life.history.slice(-8), faint: life.faint, molted: life.molted }
   };
   viewCache = { at: Date.now(), v };
   return v;
