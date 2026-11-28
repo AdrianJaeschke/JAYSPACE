@@ -24,9 +24,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
 .bar button{font:500 12px/1 'Geist Mono',monospace;letter-spacing:.08em;color:#EDEDEF;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 13px;cursor:pointer}
 .bar button.on{background:#EDEDEF;color:#09090B}
-.hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;max-width:min(440px,86vw);background:rgba(5,4,5,.78);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:22px 24px;backdrop-filter:blur(6px)}
+.hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(440px,88vw);box-sizing:border-box;background:rgba(5,4,5,.78);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:22px 24px;backdrop-filter:blur(6px)}
 .hint h1{font:600 22px/1.25 'Geist',sans-serif;margin:0 0 8px}.hint p{margin:0 0 14px;color:#C9C9D2}.hint button{font:600 13px/1 'Geist',sans-serif;background:#EDEDEF;color:#09090B;border:0;border-radius:999px;padding:11px 16px;cursor:pointer;margin:0 4px}
 .hint button.ghost{background:transparent;color:#EDEDEF;border:1px solid rgba(255,255,255,.3)}
+.bar button{white-space:nowrap}
+@media (max-width:520px){.bar{gap:6px}.bar button{padding:8px 10px;font-size:11px}.hud{font-size:10px;letter-spacing:.1em;padding:12px 12px}.hint{padding:18px 16px}.hint h1{font-size:19px}}
 html.film .hud,html.film .bar,html.film .hint,html.film .label{display:none}
 </style>
 </head>
