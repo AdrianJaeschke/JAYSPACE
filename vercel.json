@@ -76,6 +76,10 @@
     {
       "source": "/datenschutz",
       "destination": "/privacy.html"
+    },
+    {
+      "source": "/walk",
+      "destination": "/walk.html"
     }
   ],
   "headers": [
