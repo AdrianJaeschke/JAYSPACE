@@ -363,6 +363,9 @@ const pop = $('sendPop'), sb = $('sendBtn');
 sb.onclick = e => { e.stopPropagation(); const o = !pop.classList.contains('open'); pop.classList.toggle('open', o); sb.setAttribute('aria-expanded', o ? 'true' : 'false'); };
 document.addEventListener('click', e => { if (pop.classList.contains('open') && !e.target.closest('#sendPop') && e.target !== sb) { pop.classList.remove('open'); sb.setAttribute('aria-expanded', 'false'); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') { pop.classList.remove('open'); sb.setAttribute('aria-expanded', 'false'); } });
+// a link to /#send (from the cave, for one) opens the popup right away
+const openSend = () => { if (location.hash === '#send') { pop.classList.add('open'); sb.setAttribute('aria-expanded', 'true'); } };
+openSend(); addEventListener('hashchange', openSend);
 async function copyText(text, btn) { try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1500); } catch { toast('Select the text and copy it manually.'); } }
 document.querySelectorAll('[data-copytext]').forEach(b => b.onclick = () => copyText($(b.dataset.copytext).textContent, b));
 
