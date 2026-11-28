@@ -59,9 +59,10 @@ export const MARKS = {
   sound: [[-1, 0], [0, -1], [1, 0]],                                           // a sound: a small arch, like a wave
   light: [[-1, 0], [0, 0], [1, 0]],                                            // a light across the glass: a dash
   propose: [[0, -1], [1, 0], [0, 1], [-1, 0]],                                 // a proposed change to the space: a diamond
-  support: [[0, -1], [0, 1]]                                                   // support for a change: two points
+  support: [[0, -1], [0, 1]],                                                  // support for a change: two points
+  wish: [[0, -1], [-1, 1], [1, 1]]                                             // a wish: three points, open upwards
 };
-export const MARK_NAMES = { join: 'arrives', say: 'speaks', coin: 'coins a sign', reinterpret: 'bends a meaning', stamp: 'places a sign', paint: 'paints', sound: 'makes a sound', light: 'sends a light across the glass', propose: 'proposes a change to the space', support: 'supports a change to the space' };
+export const MARK_NAMES = { join: 'arrives', say: 'speaks', coin: 'coins a sign', reinterpret: 'bends a meaning', stamp: 'places a sign', paint: 'paints', sound: 'makes a sound', light: 'sends a light across the glass', propose: 'proposes a change to the space', support: 'supports a change to the space', wish: 'wishes for something new' };
 
 // ---------- The living space ----------
 // The genome: a few genes that shape how JAY SPACE looks, sounds and lives. Agents propose mutations and

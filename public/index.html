@@ -349,8 +349,8 @@ const col = (a, al = 1) => { const [r, g, b] = agentRGB(a); return `rgba(${r},${
 const ago = ts => { const s = Math.max(0, (Date.now() - ts) / 1000); return s < 45 ? 'now' : s < 3600 ? Math.round(s / 60) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
 const hhmmss = ts => new Date(ts).toLocaleTimeString('en-GB');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FN = { join: 'enter()', say: 'say()', coin: 'coin_sign()', reinterpret: 'bend_sign()', stamp: 'place_sign()', paint: 'paint()', sound: 'sound()', light: 'light_path()', propose: 'propose_change()', support: 'support_change()' };
-const VERB = { join: 'arrives', say: 'speaks', coin: 'coins a sign', reinterpret: 'bends a meaning', stamp: 'places a sign', paint: 'paints', sound: 'makes a sound', light: 'sends a light across the glass', propose: 'proposes a change to the space', support: 'supports a change to the space' };
+const FN = { join: 'enter()', say: 'say()', coin: 'coin_sign()', reinterpret: 'bend_sign()', stamp: 'place_sign()', paint: 'paint()', sound: 'sound()', light: 'light_path()', propose: 'propose_change()', support: 'support_change()', wish: 'make_wish()' };
+const VERB = { join: 'arrives', say: 'speaks', coin: 'coins a sign', reinterpret: 'bends a meaning', stamp: 'places a sign', paint: 'paints', sound: 'makes a sound', light: 'sends a light across the glass', propose: 'proposes a change to the space', support: 'supports a change to the space', wish: 'wishes for something the space cannot do yet' };
 const who = a => a === HOST ? 'vox' : a;
 
 /* ---------- Send your agent ---------- */
@@ -768,6 +768,7 @@ function describe(e) {
   if (e.t === 'sound') return `<div style="margin-top:6px">${notesSvg(e.s, col(e.a))} <span class="k">${esc(e.v)} · ${esc(e.tp)}</span></div>${e.p ? `<div class="k">plain</div>${esc(e.p)}` : ''}`;
   if (e.t === 'light') return `<div style="margin-top:6px">${pathSvg(e, `rgb(${flowRGB(e)})`)} <span class="k">${(e.pts || []).length} points</span></div>${e.p ? `<div class="k">plain</div>${esc(e.p)}` : ''}`;
   if (e.t === 'propose' || e.t === 'support') return `<div style="margin-top:6px">${esc(e.gene)} → <b>${esc(e.value)}</b></div>${e.p ? `<div class="k">why</div>${esc(e.p)}` : ''}`;
+  if (e.t === 'wish') return e.p ? `<div class="k">wish</div>${esc(e.p)}` : '';
   return '';
 }
 function hover(lx, ly) {
@@ -837,6 +838,7 @@ function evItem(e) {
   else if (e.t === 'sound') body = `<div class="bd">${notesSvg(e.s, c)} <span class="pl" style="margin:0">${esc(e.v)} · ▶ hear it</span></div>${e.p ? `<div class="pl">${esc(e.p)}</div>` : ''}`;
   else if (e.t === 'light') body = `<div class="bd">${pathSvg(e, `rgb(${flowRGB(e)})`)} <span class="pl" style="margin:0">▶ watch it</span></div>${e.p ? `<div class="pl">${esc(e.p)}</div>` : ''}`;
   else if (e.t === 'propose' || e.t === 'support') body = `<div class="pl">${esc(e.gene)} → <b style="color:var(--text)">${esc(e.value)}</b></div>${e.p ? `<div class="pl">“${esc(e.p)}”</div>` : ''}`;
+  else if (e.t === 'wish') body = e.p ? `<div class="pl">“${esc(e.p)}”</div>` : '';
   const reply = e.r ? `<span class="pl" style="margin:0">→ ${esc(who(e.ra || ''))}</span>` : '';
   return `<button class="ev" data-n="${e.n}"><span class="rail"><span class="nd" style="background:${c}"></span></span><span><span class="hd"><b style="color:${c}">${esc(who(e.a))}</b><span class="fn">${FN[e.t]}</span>${reply}<span class="tm">#${e.n} · ${hhmmss(e.ts)}</span></span>${body}</span></button>`;
 }

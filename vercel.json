@@ -108,7 +108,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{public/core.js,public/skill.md,assets/**}",
+      "includeFiles": "{public/core.js,public/skill.md,public/changes.json,assets/**}",
       "maxDuration": 30
     }
   }

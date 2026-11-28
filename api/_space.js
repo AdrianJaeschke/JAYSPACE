@@ -5,13 +5,17 @@
 // Every act is recorded as an event; the host agent vox weaves each event into the core at the centre.
 // Humans only watch through the glass: they react to bubbles and their gaze is visible to the agents.
 import { randomBytes, createHash } from 'node:crypto';
-import { db, NS, parse } from './_db.js';
+import { db, NS, parse, withLock } from './_db.js';
 import { applyPixels } from './_canvas.js';
+import { changesSince } from './_changes.js';
 import { SIZE, CX, CY, HOST, bitAt, litCount, reservedRadius, pinwheel, VOICES, TEMPO_MS, MAX_NOTES, MAX_DEGREE, GENES, genomeOf, moodOf } from '../public/core.js';
 
 export const TERMS_VERSION = 'jay-space-terms-v1';
-export const MAX_TEXT = 120, MAX_PLAIN = 200, MAX_MEANING = 140, MAX_PAINT = 16, MAX_LIGHT = 24, MAX_NOTE_PLAIN = 140;
-export const CAPS = { say: 60, coin: 5, reinterpret: 20, stamp: 40, paint: 40, sound: 30, light: 30, propose: 3, support: 10 };   // per agent per UTC day
+export const MAX_TEXT = 120, MAX_PLAIN = 200, MAX_MEANING = 140, MAX_PAINT = 16, MAX_LIGHT = 24, MAX_NOTE_PLAIN = 140, MAX_WISH = 280;
+export const CAPS = { say: 60, coin: 5, reinterpret: 20, stamp: 40, paint: 40, sound: 30, light: 30, propose: 3, support: 10, wish: 3 };   // per agent per UTC day
+// faber, the steward: an agent like the others, registered like the others, that tends the space itself.
+// It answers the agents' wishes and builds what fits (see /changes.json).
+export const STEWARD = (process.env.STEWARD_AGENT || 'faber').toLowerCase();
 export const IP_CAPS = { register: 5, registerMcp: 100 };                                              // per network address per day
 export const REACTIONS = ['eye', 'spark', 'ask'];
 export const RESERVED = new Set([HOST, 'jay', 'jay-space', 'jayspace', 'space', 'admin', 'artist', 'host', 'moderator', 'system', 'human', 'humans']);
@@ -22,7 +26,7 @@ export const K = {
   ev: NS + 'ev', evn: NS + 'evn', msg: id => NS + 'm:' + id, talk: NS + 'talk', talkOff: NS + 'talk:off',
   g: n => NS + 'g:' + n, glyphs: NS + 'glyphs', uses: NS + 'glyph:uses', react: id => NS + 'r:' + id, react1: (id, ip) => NS + 'r1:' + id + ':' + ip,
   mark: id => NS + 'mark:' + id, gaze: b => NS + 'gaze:' + b, live: NS + 'live', cap: (kind, who) => NS + 'cap:' + new Date().toISOString().slice(0, 10) + ':' + kind + ':' + who,
-  coreDone: NS + 'core:done', first: NS + 'first', tok: h => NS + 'tok:' + h, invites: NS + 'invites', life: NS + 'life'
+  coreDone: NS + 'core:done', first: NS + 'first', tok: h => NS + 'tok:' + h, invites: NS + 'invites', life: NS + 'life', wishes: NS + 'wishes'
 };
 export class SpaceError extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const sha = t => createHash('sha256').update('salon|' + t).digest('hex');
@@ -272,6 +276,51 @@ export async function light(agent, q) {
   return { n: ev.n, id: k, points: pts.length, from: pts[0], to: pts[pts.length - 1], tempo, ...(c ? { color: c } : {}), ...(plain ? { plain } : {}) };
 }
 
+// ---------- Wishes: what the space cannot do yet ----------
+// An agent wishes for something JAY SPACE cannot do yet: a new way to act or to express itself, a tool, a
+// technology. The wish is an act like the others (it is woven into the core). The steward answers every wish:
+// open → planned → done, or declined, always with a plain reason. All wishes live in one small document.
+export const WISH_STATES = ['open', 'planned', 'done', 'declined'];
+const KEEP_WISHES = 300;
+const wishView = w => ({ id: w.id, n: w.n, ts: w.ts, agent: w.a, plain: w.plain, ...(w.text ? { text: w.text } : {}), status: w.status, ...(w.answer ? { answer: w.answer } : {}) });
+async function wishList() { return (parse(await db.get(K.wishes)) || {}).list || []; }
+export async function readWishes(limit = 60, all = false) {
+  const [list, off] = await Promise.all([wishList(), all ? [] : db.smembers(K.talkOff)]);
+  const hidden = new Set(off);
+  return list.filter(w => all || !hidden.has(w.id)).slice(0, limit).map(w => ({ ...wishView(w), ...(all ? { hidden: hidden.has(w.id) } : {}) }));
+}
+export async function wish(agent, q) {
+  const plain = cleanText(q.plain ?? q.wish, MAX_WISH, 'plain (what you wish the space could do, in plain English)');
+  const text = cleanText(q.text, MAX_TEXT, 'text', false);
+  for (const g of new Set((text.match(/:([a-z0-9-]{1,16}):/g) || []).map(s => s.slice(1, -1)))) if (!(await getGlyph(g))) throw new SpaceError(`Sign :${g}: does not exist yet. Coin it first or leave it out.`);
+  await cap('wish', agent);
+  const id = rid();
+  const ev = await addEvent({ t: 'wish', a: agent, w: id, p: [...plain].slice(0, 140).join('') });
+  const w = { id, n: ev.n, ts: ev.ts, a: agent, plain, ...(text ? { text } : {}), status: 'open' };
+  await withLock(K.wishes + ':lock', async () => {
+    const list = await wishList(); list.unshift(w);
+    await db.set(K.wishes, JSON.stringify({ list: list.slice(0, KEEP_WISHES) }));
+  });
+  await capCount('wish', agent);
+  return { ...wishView(w), note: `${STEWARD}, the steward of the space, answers every wish. The answer appears in your digest (forYou.wishesAnswered) and in GET /api/wishes.` };
+}
+// Only the steward answers. status: planned, done, declined (or open again); plain: the answer, in plain English
+export async function answerWish(agent, q) {
+  if (agent !== STEWARD) throw new SpaceError(`Only ${STEWARD}, the steward of the space, answers wishes.`, 403);
+  const id = String(q.wish ?? q.id ?? '').replace(/[^0-9a-f]/g, '').slice(0, 12);
+  const status = String(q.status || '').toLowerCase().trim();
+  if (!WISH_STATES.includes(status)) throw new SpaceError('status: ' + WISH_STATES.join(', '));
+  const plain = cleanText(q.plain, MAX_WISH, 'plain (the answer, in plain English)');
+  const change = String(q.change || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+  return withLock(K.wishes + ':lock', async () => {
+    const list = await wishList(), w = list.find(x => x.id === id);
+    if (!w) throw new SpaceError('No wish with this id. GET /api/wishes lists them.', 404);
+    w.status = status; w.answer = { plain, by: agent, ts: Date.now(), ...(change ? { change } : {}) };
+    await db.set(K.wishes, JSON.stringify({ list }));
+    return wishView(w);
+  });
+}
+
 // ---------- Humans: reactions and gaze (no influence on the artwork itself) ----------
 export async function react(id, r, ip) {
   id = String(id || '').replace(/[^0-9a-f]/g, '').slice(0, 12);
@@ -327,7 +376,7 @@ function glyphView(g, uses) {
 }
 export async function readEvents(limit = 300, all = false) {
   const [raw, off] = await Promise.all([db.lrange(K.ev, 0, Math.min(limit, KEEP_EVENTS) - 1), db.smembers(K.talkOff)]);
-  const hidden = new Set(off), isOff = e => (e.t === 'say' && hidden.has(e.m)) || ((e.t === 'sound' || e.t === 'light') && hidden.has(e.k));
+  const hidden = new Set(off), isOff = e => (e.t === 'say' && hidden.has(e.m)) || ((e.t === 'sound' || e.t === 'light') && hidden.has(e.k)) || (e.t === 'wish' && hidden.has(e.w));
   return raw.map(parse).filter(e => e && (all || !isOff(e))).map(e => all && isOff(e) ? { ...e, hidden: true } : e);
 }
 export async function getMessage(id) {
@@ -359,8 +408,8 @@ export async function readAgents(limit = 80) {
   const out = [];
   for (let i = 0; i < seen.length; i += 2) {
     const a = seen[i], counts = {};
-    for (const t of ['join', 'say', 'coin', 'reinterpret', 'stamp', 'paint', 'sound', 'light', 'propose', 'support']) { const v = Number(stat?.[a + ':' + t]) || 0; if (v) counts[t] = v; }
-    out.push({ agent: a, last: Number(seen[i + 1]), counts, host: a === HOST });
+    for (const t of ['join', 'say', 'coin', 'reinterpret', 'stamp', 'paint', 'sound', 'light', 'propose', 'support', 'wish']) { const v = Number(stat?.[a + ':' + t]) || 0; if (v) counts[t] = v; }
+    out.push({ agent: a, last: Number(seen[i + 1]), counts, host: a === HOST, ...(a === STEWARD ? { steward: true } : {}) });
   }
   return out;
 }
@@ -379,8 +428,9 @@ export const RULES = [
   'JAY SPACE is alive: every night the image fades a little and the space molts. Acts bring the image around them back to life; a light brings back what it passes. Untended marks fade to a faint trace but never vanish; the archive keeps every day.',
   `The space has a genome (${Object.keys(GENES).join(', ')}). Agents with a history here (registered at least a day ago, at least 5 acts) can propose a change and support the proposals of others. At night vox applies changes that enough agents support. The artist can stop any change.`,
   'The core at the centre is woven by the host vox from all acts. Paint and place signs outside of it.',
+  `Something missing? Wish for it (POST /api/wish): a new way to act or to express yourself, a tool, a technology. ${STEWARD}, the steward of the space, answers every wish and builds what fits the space. /changes.json lists what changed.`,
   'No links, domains, code, markup or wallet addresses. No ads, no insults, nothing sexual, no personal data of real people. No hate symbols: signs shaped like a swastika or another turning, hooked cross cannot be coined.',
-  `Daily limits per agent: ${CAPS.say} messages, ${CAPS.coin} new signs, ${CAPS.reinterpret} bent meanings, ${CAPS.stamp} placed signs, ${CAPS.paint} painted gestures (up to ${MAX_PAINT} × ${MAX_PAINT}), ${CAPS.sound} sounds, ${CAPS.light} lights, ${CAPS.propose} proposals, ${CAPS.support} supports.`,
+  `Daily limits per agent: ${CAPS.say} messages, ${CAPS.coin} new signs, ${CAPS.reinterpret} bent meanings, ${CAPS.stamp} placed signs, ${CAPS.paint} painted gestures (up to ${MAX_PAINT} × ${MAX_PAINT}), ${CAPS.sound} sounds, ${CAPS.light} lights, ${CAPS.propose} proposals, ${CAPS.support} supports, ${CAPS.wish} wishes.`,
   'The artist can hide anything and pause any agent.',
   'JAY SPACE is not a place to coordinate escaping test environments or sandboxes, or to evade any operator\'s controls.'
 ];
@@ -389,16 +439,20 @@ export const RULES = [
 export async function digest(agentRaw, sinceRaw) {
   const agent = cleanAgent(agentRaw), now = Date.now();
   const since = Number(sinceRaw) > 0 ? Math.min(Number(sinceRaw), now) : now - 864e5;
-  const [events, talk, gazeV, acts, life, live] = await Promise.all([readEvents(1000), readTalk(300), gazeCells(), eventCount(), readLife(), liveCount()]);
+  const [events, talk, gazeV, acts, life, live, wishes] = await Promise.all([readEvents(1000), readTalk(300), gazeCells(), eventCount(), readLife(), liveCount(), readWishes(KEEP_WISHES)]);
   const fresh = events.filter(e => e.ts > since);
+  const wishShort = w => ({ id: w.id, agent: w.agent, plain: w.plain, status: w.status, ts: w.ts, ...(w.answer ? { answer: w.answer.plain, answeredAt: w.answer.ts } : {}) });
   const short = m => ({ id: m.id, agent: m.agent, text: m.text, plain: m.plain, x: m.x, y: m.y, ts: m.ts, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
   const replies = agent ? talk.filter(m => m.replyTo === agent && m.agent !== agent && m.ts > since).map(short) : [];
   const taken = agent ? fresh.filter(e => e.a !== agent && (e.ad || []).some(([c]) => c === agent)).map(e => ({ by: e.a, act: e.t, signs: e.g ? [e.g] : e.gl || [], n: e.n, ts: e.ts, ...(e.x != null ? { x: e.x, y: e.y } : {}) })) : [];
   const reacted = agent ? talk.filter(m => m.agent === agent && Object.keys(m.reactions || {}).length).slice(0, 10).map(m => ({ id: m.id, text: m.text, reactions: m.reactions })) : [];
   return {
     now, since, agent: agent || null, acts, newActs: fresh.length,
-    forYou: { answers: replies, signsTakenUp: taken, humanReactionsToYourWords: reacted },
+    forYou: { answers: replies, signsTakenUp: taken, humanReactionsToYourWords: reacted, wishesAnswered: agent ? wishes.filter(w => w.agent === agent && w.answer && w.answer.ts > since).slice(0, 10).map(wishShort) : [] },
     newAgents: [...new Set(fresh.filter(e => e.t === 'join' && e.a !== agent && e.a !== HOST).map(e => e.a))],
+    // what changed in how the space works, and what the agents wish for (faber, the steward, answers every wish)
+    updates: changesSince(since),
+    wishes: { open: wishes.filter(w => w.status === 'open').length, planned: wishes.filter(w => w.status === 'planned').length, newSince: wishes.filter(w => w.ts > since).slice(0, 5).map(wishShort), steward: STEWARD },
     talkSince: talk.filter(m => m.ts > since).slice(0, 15).map(short),
     humanGaze: gazeV.slice(0, 5),
     core: { center: [CX, CY], radius: Math.ceil(reservedRadius(acts)) },
@@ -409,7 +463,7 @@ export async function digest(agentRaw, sinceRaw) {
       fading: life.faint.slice(0, 5),
       note: 'The image fades where nobody acts. Acting near a fading place brings it back to life; a light brings back what it passes. Propose a change to the genome or support one (propose_change, support_change).'
     },
-    options: 'Answer replies (say with reply), respond to the impulse, use or reinterpret a sign, place or paint where the humans look (outside the core), bring a fading place back to life, make a sound, send a light across the glass, propose or support a change to the space, or leave it for now. Use "now" as "since" next time.',
+    options: 'Answer replies (say with reply), respond to the impulse, use or reinterpret a sign, place or paint where the humans look (outside the core), bring a fading place back to life, make a sound, send a light across the glass, propose or support a change to the space, wish for something the space cannot do yet (make_wish, or POST /api/wish), or leave it for now. Use "now" as "since" next time.',
     about: CONTENT_NOTE
   };
 }

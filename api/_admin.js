@@ -3,7 +3,7 @@
 import { verifyMessage } from 'viem';
 import { db, parse } from './_db.js';
 import { applyPixels } from './_canvas.js';
-import { K, SpaceError, cleanName, cleanAgent, readEvents, readTalk, readGlyphs, readAgents, agentDetails, dropViewCache, readLife, proposalView } from './_space.js';
+import { K, SpaceError, cleanName, cleanAgent, readEvents, readTalk, readGlyphs, readAgents, agentDetails, dropViewCache, readLife, proposalView, readWishes } from './_space.js';
 import { veto, freeze } from './_life.js';
 
 export const ADMIN = (process.env.ADMIN_WALLET || process.env.PAY_TO || '').trim().toLowerCase();
@@ -19,9 +19,9 @@ async function check(action, id, ts, signature, maxAge) {
 
 export async function adminList(b) {
   await check('login', 'backend', b.ts, b.signature, 12 * 3600_000);
-  const [events, messages, glyphs, agents, life] = await Promise.all([readEvents(400, true), readTalk(300, true), readGlyphs(true), readAgents(300), readLife()]);
+  const [events, messages, glyphs, agents, life, wishes] = await Promise.all([readEvents(400, true), readTalk(300, true), readGlyphs(true), readAgents(300), readLife(), readWishes(300, true)]);
   const details = await agentDetails(agents.map(a => a.agent));
-  return { events: events.filter(e => ['stamp', 'paint', 'sound', 'light'].includes(e.t)), messages, glyphs, agents: agents.map((a, i) => ({ ...a, ...details[i] })), life: { genome: life.genome, frozen: life.frozen, proposals: life.proposals.map(proposalView), history: life.history.slice(-20) } };
+  return { events: events.filter(e => ['stamp', 'paint', 'sound', 'light'].includes(e.t)), messages, wishes, glyphs, agents: agents.map((a, i) => ({ ...a, ...details[i] })), life: { genome: life.genome, frozen: life.frozen, proposals: life.proposals.map(proposalView), history: life.history.slice(-20) } };
 }
 
 export async function adminAct(b) {
