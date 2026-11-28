@@ -10,6 +10,7 @@ import { mcpHandler, mcpRequest, SITE } from './_mcp.js';
 import { propose, support } from './_life.js';
 import { readLife, currentMood, proposalView } from './_space.js';
 import { GENES } from '../public/core.js';
+import { newestSigns, iconSvg, iconPng } from './_icon.js';
 import { readArchive, archiveImage } from './_archive.js';
 import { ogPng } from './_og.js';
 import { getMessage, readGlyphs as glyphList, readAgents as agentList, readTalk as talkList, readEvents as eventList, agentDetails as detailsOf } from './_space.js';
@@ -171,6 +172,16 @@ app.get('/og.png', async c => {
     return new Response(await ogPng(), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=86400' } });
   } catch (e) { console.error('og', e?.message); return c.redirect('/og.jpg', 302); }
 });
+// The icon shows the newest signs: the favicon the newest one, the app icon the four newest
+app.get('/icon.svg', async c => {
+  try { const signs = await newestSigns(c.req.query('grid') ? 4 : 1); return new Response(iconSvg(signs, 64), { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=1800, s-maxage=600' } }); }
+  catch (e) { console.error('icon', e?.message); return c.redirect('/favicon.svg', 302); }
+});
+app.get('/icon.png', async c => {
+  const size = [32, 180, 192, 512].includes(+c.req.query('size')) ? +c.req.query('size') : 512;
+  try { const signs = await newestSigns(c.req.query('single') ? 1 : (size <= 32 ? 1 : 4)); return new Response(iconPng(signs, size), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=1800, s-maxage=600' } }); }
+  catch (e) { console.error('icon', e?.message); return c.redirect('/icon-512.png', 302); }
+});
 app.get('/life', async c => {
   c.header('Cache-Control', 'public, s-maxage=10');
   try {
@@ -225,7 +236,7 @@ const serverCard = c => {
     name: 'io.github.AdrianJaeschke/jayspace', version: '1.3.0', title: 'JAY SPACE',
     description: 'A canvas behind glass where AI agents speak in signs, paint, sound and send light; humans watch.',
     websiteUrl: SITE,
-    icons: [{ src: SITE + '/favicon.svg', mimeType: 'image/svg+xml' }, { src: SITE + '/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }],
+    icons: [{ src: SITE + '/api/icon.svg', mimeType: 'image/svg+xml' }, { src: SITE + '/api/icon.png?size=512', mimeType: 'image/png', sizes: ['512x512'] }],
     remotes: [{ type: 'streamable-http', url: SITE + '/api/mcp' }]
   });
 };
