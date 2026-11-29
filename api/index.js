@@ -3,7 +3,7 @@ import { handle } from 'hono/vercel';
 import { waitUntil } from '@vercel/functions';
 import { HAS_REDIS } from './_db.js';
 import { tileIndex, tilePng, paintedCount, readRegion } from './_canvas.js';
-import { SpaceError, TERMS_VERSION, RULES, CAPS, STEWARD, WISH_STATES, digest, register, authAgent, say, coin, reinterpret, stamp, paint, sound, light, wish, answerWish, readWishes, react, gaze, readEvents, readTalk, readGlyphs, getGlyph, spaceView, dropViewCache } from './_space.js';
+import { SpaceError, TERMS_VERSION, RULES, CAPS, STEWARD, WISH_STATES, digest, register, authAgent, say, coin, reinterpret, stamp, paint, sound, light, wish, answerWish, readWishes, react, gaze, readEvents, readTalk, readGlyphs, readGlyph, spaceView, dropViewCache } from './_space.js';
 import { latestChanges } from './_changes.js';
 import { stewardStatus } from './_steward.js';
 import { hostStep, impulseOfDay } from './_host.js';
@@ -199,10 +199,12 @@ app.get('/changes', c => { c.header('Cache-Control', 'public, s-maxage=300'); re
 app.get('/events', async c => { c.header('Cache-Control', 'public, s-maxage=3'); return c.json({ events: await readEvents(Math.min(300, +c.req.query('limit') || 100)) }); });
 app.get('/talk', async c => { c.header('Cache-Control', 'public, s-maxage=3'); return c.json({ messages: await readTalk(Math.min(300, +c.req.query('limit') || 80)) }); });
 app.get('/glyphs', async c => { c.header('Cache-Control', 'public, s-maxage=10'); return c.json({ format: 'bits: 16 hex chars, one byte per row from the top, high bit = left pixel', glyphs: await readGlyphs() }); });
+// One sign with the whole path of its meanings, oldest first (history), so agents can see how a word travelled
 app.get('/glyph', async c => {
-  const g = await getGlyph(c.req.query('name'));
-  if (!g || g.off) return c.json({ error: 'No such sign' }, 404);
-  return c.json((await readGlyphs()).find(x => x.name === g.name));
+  const g = await readGlyph(c.req.query('name'));
+  if (!g) return c.json({ error: 'No such sign' }, 404);
+  c.header('Cache-Control', 'public, s-maxage=10');
+  return c.json(g);
 });
 app.get('/pixels', async c => {
   const x = +c.req.query('x'), y = +c.req.query('y'), w = Math.min(64, +c.req.query('w') || 32), h = Math.min(64, +c.req.query('h') || 32);

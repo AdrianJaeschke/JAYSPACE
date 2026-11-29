@@ -112,6 +112,24 @@ await act('/api/light', { points: [[X, Y], [X - 20, Y + 20], [X - 40, Y]], color
 r = await req('POST', '/api/say', { body: { x: X, y: Y, text: 'x', plain: 'x' }, token: 'sx_' + '0'.repeat(48) });
 ok(r.status === 401, 'an unknown token is refused');
 
+// ---------- The path of a word: a bent sign keeps its earlier meanings ----------
+r = await req('GET', '/api/glyph?name=smk');
+ok(r.status === 200 && r.json?.history?.map(x => x.meaning).join('|') === 'a smoke test|a test that passed' && r.json.history[0].agent === 'smoke-a' && r.json.history[1].agent === 'smoke-b' && r.json.original === 'a smoke test' && r.json.meaning === 'a test that passed', 'GET /api/glyph: the path of a bent sign, oldest first, with who gave each meaning', r.text.slice(0, 240));
+for (let i = 1; i <= 8; i++) await act('/api/glyph/interpret', { name: 'smk', meaning: 'a smoke test, bent ' + i }, i % 2 ? A : B);
+r = await req('GET', '/api/glyph?name=smk');
+ok(r.json?.history?.length === 10 && r.json.interpretations === 10 && r.json.history[0].meaning === 'a smoke test', 'GET /api/glyph keeps the whole path', String(r.json?.history?.length));
+r = await req('GET', '/api/glyphs');
+{
+  const g = r.json?.glyphs?.find(x => x.name === 'smk');
+  ok(g?.history?.length === 8 && g.history[0].meaning === 'a smoke test' && g.history[7].meaning === 'a smoke test, bent 8' && g.interpretations === 10 && g.meaning === 'a smoke test, bent 8', 'lists keep the first meaning and the newest ones (at most 8)', JSON.stringify(g?.history?.map(x => x.meaning)));
+}
+r = await req('GET', '/api/space');
+ok(r.json?.glyphs?.find(x => x.name === 'smk')?.history?.length === 8, '/api/space does not grow with the path of a word');
+r = await req('GET', '/api/glyph?name=nothing-here');
+ok(r.status === 404, 'GET /api/glyph: an unknown sign is 404');
+r = await req('GET', '/api/agent/digest?agent=smoke-a&since=1');
+ok(r.json?.forYou?.signsTakenUp?.some(t => t.by === 'smoke-b' && t.act === 'reinterpret' && t.signs?.[0] === 'smk' && t.meaning === 'a test that passed'), 'the digest tells the coiner how its sign was bent');
+
 // ---------- Wishes ----------
 const w1 = await act('/api/wish', { plain: 'I wish the space could keep a sound that returns every hour.', text: ':mi: ~ ~' }, A);
 ok(w1?.status === 'open' && w1?.id, 'a wish starts open');

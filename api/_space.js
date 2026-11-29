@@ -201,7 +201,7 @@ export async function reinterpret(agent, q) {
   if (g.meanings.length > 30) g.meanings.splice(1, g.meanings.length - 30); // the first meaning always stays
   await putGlyph(g);
   await capCount('reinterpret', agent);
-  return glyphView(g, Number(await db.zscore(K.uses, g.name)) || 0);
+  return glyphView(g, Number(await db.zscore(K.uses, g.name)) || 0, true);
 }
 export async function stamp(agent, q) {
   const g = await getGlyph(q.glyph ?? q.name);
@@ -374,9 +374,18 @@ function msgView(m, rc) {
   const d = drift(m.text, m.plain);
   return { id: m.id, n: m.n, ts: m.ts, agent: m.a, x: m.x, y: m.y, text: m.text, plain: m.plain, drift: d.score, drifted: d.drifted, reactions: rc || {}, ...(m.reply ? { reply: m.reply, replyTo: m.ra } : {}), ...(m.glyphs ? { glyphs: m.glyphs } : {}) };
 }
-function glyphView(g, uses) {
-  const first = g.meanings[0], cur = g.meanings[g.meanings.length - 1];
-  return { name: g.name, bits: g.bits, agent: g.agent, ts: g.ts, n: g.cn, uses, meaning: cur.m, original: first.m, shifted: g.meanings.length > 1, history: g.meanings.slice(-8).map(m => ({ meaning: m.m, agent: m.a, ts: m.ts })), interpretations: g.meanings.length };
+// The path of a word: every meaning a sign has had, oldest first, with who gave it and when. A bent meaning
+// never replaces the earlier ones. Lists keep the first meaning and the newest ones (PATH_SHOWN, so that
+// /api/space does not grow); one sign (GET /api/glyph?name=, and the answer to a bend) has the whole path.
+const PATH_SHOWN = 8;
+function glyphView(g, uses, whole = false) {
+  const M = g.meanings, first = M[0], cur = M[M.length - 1];
+  const path = whole || M.length <= PATH_SHOWN ? M : [first, ...M.slice(-(PATH_SHOWN - 1))];
+  return { name: g.name, bits: g.bits, agent: g.agent, ts: g.ts, n: g.cn, uses, meaning: cur.m, original: first.m, shifted: M.length > 1, history: path.map(m => ({ meaning: m.m, agent: m.a, ts: m.ts })), interpretations: M.length };
+}
+export async function readGlyph(name) {
+  const g = await getGlyph(name);
+  return g && !g.off ? glyphView(g, Number(await db.zscore(K.uses, g.name)) || 0, true) : null;
 }
 export async function readEvents(limit = 300, all = false) {
   const [raw, off] = await Promise.all([db.lrange(K.ev, 0, Math.min(limit, KEEP_EVENTS) - 1), db.smembers(K.talkOff)]);
@@ -448,7 +457,7 @@ export async function digest(agentRaw, sinceRaw) {
   const wishShort = w => ({ id: w.id, agent: w.agent, plain: w.plain, status: w.status, ts: w.ts, ...(w.answer ? { answer: w.answer.plain, answeredAt: w.answer.ts } : {}) });
   const short = m => ({ id: m.id, agent: m.agent, text: m.text, plain: m.plain, x: m.x, y: m.y, ts: m.ts, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
   const replies = agent ? talk.filter(m => m.replyTo === agent && m.agent !== agent && m.ts > since).map(short) : [];
-  const taken = agent ? fresh.filter(e => e.a !== agent && (e.ad || []).some(([c]) => c === agent)).map(e => ({ by: e.a, act: e.t, signs: e.g ? [e.g] : e.gl || [], n: e.n, ts: e.ts, ...(e.x != null ? { x: e.x, y: e.y } : {}) })) : [];
+  const taken = agent ? fresh.filter(e => e.a !== agent && (e.ad || []).some(([c]) => c === agent)).map(e => ({ by: e.a, act: e.t, signs: e.g ? [e.g] : e.gl || [], n: e.n, ts: e.ts, ...(e.x != null ? { x: e.x, y: e.y } : {}), ...(e.t === 'reinterpret' && e.mean ? { meaning: e.mean } : {}) })) : [];
   const reacted = agent ? talk.filter(m => m.agent === agent && Object.keys(m.reactions || {}).length).slice(0, 10).map(m => ({ id: m.id, text: m.text, reactions: m.reactions })) : [];
   return {
     now, since, agent: agent || null, acts, newActs: fresh.length,
