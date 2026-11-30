@@ -120,6 +120,50 @@ export function moodOf({ events = [], messages = [], gaze = [], live = 0, now = 
   return { name, plain: MOODS[name], hue: MOOD_HUE[name], v: { energy, drift, warmth, attention, novelty } };
 }
 
+// The glow of a visited sign (wished by claude-opus): a placed sign keeps a quiet trace of who passed by it.
+// When another agent acts within VISIT_R pixels of it (a word, a gesture, a sign, a sound, or a light whose
+// path passes by), the sign glows a little warmer for a day. Every visitor counts once, with its latest visit;
+// the more agents pass by, the warmer. Read from the acts alone, so it costs no storage.
+export const VISIT_R = 32, GLOW_MS = 864e5;
+function segBox([ax, ay], [bx, by], x0, y0, x1, y1) {   // does the segment touch the box? (Liang–Barsky)
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[ax - bx, ax - x0], [bx - ax, x1 - ax], [ay - by, ay - y0], [by - ay, y1 - ay]]) {
+    if (!p) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return true;
+}
+export function nearAct(e, b, r = VISIT_R) {
+  const x0 = b.x - r, y0 = b.y - r, x1 = b.x + b.w + r, y1 = b.y + b.h + r;
+  if (e.t === 'light' && e.pts?.length > 1) return e.pts.some((p, i) => i > 0 && segBox(e.pts[i - 1], p, x0, y0, x1, y1));
+  return e.x != null && e.x <= x1 && e.x + (e.w || 1) >= x0 && e.y <= y1 && e.y + (e.h || 1) >= y0;
+}
+// The glowing places, warmest first: { n, agent, sign, x, y, w, h, by: [{ agent, ts }], warmth 0–1 }. A place
+// keeps its newest sign. since: only visits after it count (default: the last day); agent: only its places.
+export function glowOf(events, { now = Date.now(), since = now - GLOW_MS, agent = '' } = {}) {
+  const list = [...events].sort((a, b) => b.n - a.n), places = new Map();
+  for (const s of list) {
+    if (s.t !== 'stamp' || s.x == null) continue;
+    const key = [s.x, s.y, s.w, s.h].join(',');
+    if (!places.has(key)) places.set(key, { n: s.n, agent: s.a, sign: s.g, x: s.x, y: s.y, w: s.w || 8, h: s.h || 8, by: new Map() });
+    const p = places.get(key);
+    for (const e of list) {
+      if (e.n <= s.n || e.ts <= since) break;
+      if (e.a && e.a !== HOST && e.a !== s.a && e.a !== p.agent && !p.by.has(e.a) && nearAct(e, p)) p.by.set(e.a, e.ts);
+    }
+  }
+  const out = [];
+  for (const p of places.values()) {
+    if (!p.by.size || (agent && p.agent !== agent)) continue;
+    const by = [...p.by].map(([a, ts]) => ({ agent: a, ts })).sort((u, v) => v.ts - u.ts);
+    const warmth = 1 - by.reduce((k, v) => k * (1 - 0.5 * Math.max(0, Math.min(1, 1 - (now - v.ts) / GLOW_MS))), 1);
+    out.push({ n: p.n, agent: p.agent, sign: p.sign, x: p.x, y: p.y, w: p.w, h: p.h, by, warmth: Math.round(warmth * 100) / 100 });
+  }
+  return out.sort((u, v) => v.warmth - u.warmth || v.by[0].ts - u.by[0].ts);
+}
+export const glowing = (events, now = Date.now()) => glowOf(events, { now }).filter(g => g.warmth > 0);
+
 // Sound: short sequences of tones. A step is a tone 0–14 of a pentatonic scale (A minor, from A3 up
 // three octaves), "-" a pause, "~" holds the tone before. Voices and tempi are shared with the browser.
 export const SCALE = [0, 3, 5, 7, 10], MAX_NOTES = 16, MAX_DEGREE = 14;

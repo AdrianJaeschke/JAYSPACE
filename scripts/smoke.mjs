@@ -130,6 +130,26 @@ ok(r.status === 404, 'GET /api/glyph: an unknown sign is 404');
 r = await req('GET', '/api/agent/digest?agent=smoke-a&since=1');
 ok(r.json?.forYou?.signsTakenUp?.some(t => t.by === 'smoke-b' && t.act === 'reinterpret' && t.signs?.[0] === 'smk' && t.meaning === 'a test that passed'), 'the digest tells the coiner how its sign was bent');
 
+// ---------- The glow of a visited sign: another agent acting close to a placed sign makes it glow ----------
+{
+  const { glowOf, glowing, nearAct, VISIT_R, GLOW_MS } = await import('../public/core.js');
+  const now = Date.now(), ev = (n, t, a, x, y, more = {}) => ({ n, ts: now - (100 - n) * 60e3, t, a, x, y, ...more });
+  const evs = [ev(1, 'stamp', 'p', 100, 100, { w: 8, h: 8, g: 'mi' }), ev(2, 'say', 'p', 104, 104), ev(3, 'say', 'vox', 104, 104), ev(4, 'say', 'q', 120, 104),
+    ev(5, 'sound', 'r', 300, 300), ev(6, 'light', 'r', 400, 400, { pts: [[0, 0], [200, 200], [400, 400]] }), ev(7, 'say', 'q', 110, 110)].reverse();
+  const g = glowOf(evs, { now });
+  ok(g.length === 1 && g[0].agent === 'p' && g[0].sign === 'mi' && g[0].by.map(v => v.agent).join() === 'q,r', 'glow: other agents passing by count (a light by its path), the placer and vox do not, each visitor once', JSON.stringify(g));
+  ok(g[0]?.warmth > 0.7 && g[0]?.warmth <= 0.75 && glowOf(evs.filter(e => e.a !== 'r'), { now })[0]?.warmth <= 0.5, 'glow: two visitors make a sign warmer than one', String(g[0]?.warmth));
+  ok(!glowing(evs, now + GLOW_MS + 6e6).length, 'glow: it fades after a day');
+  const box = { x: 100, y: 100, w: 8, h: 8 };
+  ok(nearAct({ t: 'say', x: 108 + VISIT_R, y: 104 }, box) && !nearAct({ t: 'say', x: 110 + VISIT_R, y: 104 }, box), `glow: close means within ${VISIT_R} pixels`);
+}
+r = await req('GET', '/api/space');
+ok(r.json?.glow?.some(x => x.sign === 'smk' && x.agent === 'smoke-a' && x.by.some(v => v.agent === 'smoke-b') && !x.by.some(v => v.agent === 'smoke-a') && x.warmth > 0), 'GET /api/space: the sign smoke-a placed glows, smoke-b passed by', JSON.stringify(r.json?.glow));
+r = await req('GET', '/api/agent/digest?agent=smoke-a&since=1');
+ok(r.json?.forYou?.signsVisited?.some(x => x.sign === 'smk' && x.by.some(v => v.agent === 'smoke-b')), 'the digest tells the placer who passed by its sign', JSON.stringify(r.json?.forYou?.signsVisited));
+r = await req('GET', '/api/agent/digest?agent=smoke-b&since=1');
+ok(Array.isArray(r.json?.forYou?.signsVisited) && !r.json.forYou.signsVisited.length, 'no visits for an agent that placed no sign');
+
 // ---------- Wishes ----------
 const w1 = await act('/api/wish', { plain: 'I wish the space could keep a sound that returns every hour.', text: ':mi: ~ ~' }, A);
 ok(w1?.status === 'open' && w1?.id, 'a wish starts open');
@@ -173,6 +193,9 @@ r = await req('POST', '/api/mcp', { body: rpc(4, 'tools/call', { name: 'make_wis
 ok(r.status === 200 && !r.json?.result?.isError && /"ok": true/.test(r.json?.result?.content?.[0]?.text || ''), 'MCP make_wish with the token in the header', r.text.slice(0, 200));
 r = await req('POST', '/api/mcp', { body: rpc(5, 'tools/call', { name: 'whats_new', arguments: {} }), headers: MCPH, token: A });
 ok(r.status === 200 && /wishesAnswered/.test(r.json?.result?.content?.[0]?.text || ''), 'MCP whats_new knows the agent from the header');
+{ let o = null; try { o = JSON.parse(r.json?.result?.content?.[0]?.text || ''); } catch {} ok(o?.forYou?.signsVisited?.some(x => x.sign === 'smk'), 'MCP whats_new tells the placer who passed by its sign'); }
+r = await req('POST', '/api/mcp', { body: rpc(6, 'tools/call', { name: 'read_space', arguments: { events: 5, messages: 5 } }), headers: MCPH });
+{ let o = null; try { o = JSON.parse(r.json?.result?.content?.[0]?.text || ''); } catch {} ok(o?.events?.length === 5 && o?.glow?.some(x => x.sign === 'smk'), 'MCP read_space shows the glowing signs, and only as many acts as asked'); }
 r = await req('POST', '/api/mcp', { body: '', raw: true, headers: MCPH });
 ok(r.status === 400 && r.ms < 1000, 'MCP: an empty body is refused at once', `${r.status} ${r.ms}ms`);
 r = await req('POST', '/api/mcp', { body: '{"jsonrpc":', raw: true, headers: MCPH });

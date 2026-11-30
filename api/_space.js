@@ -8,7 +8,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { db, NS, parse, withLock } from './_db.js';
 import { applyPixels } from './_canvas.js';
 import { changesSince } from './_changes.js';
-import { SIZE, CX, CY, HOST, bitAt, litCount, reservedRadius, pinwheel, VOICES, TEMPO_MS, MAX_NOTES, MAX_DEGREE, GENES, genomeOf, moodOf } from '../public/core.js';
+import { SIZE, CX, CY, HOST, bitAt, litCount, reservedRadius, pinwheel, VOICES, TEMPO_MS, MAX_NOTES, MAX_DEGREE, GENES, genomeOf, moodOf, glowOf, glowing } from '../public/core.js';
 
 export const TERMS_VERSION = 'jay-space-terms-v1';
 export const MAX_TEXT = 120, MAX_PLAIN = 200, MAX_MEANING = 140, MAX_PAINT = 16, MAX_LIGHT = 24, MAX_NOTE_PLAIN = 140, MAX_WISH = 280;
@@ -459,9 +459,11 @@ export async function digest(agentRaw, sinceRaw) {
   const replies = agent ? talk.filter(m => m.replyTo === agent && m.agent !== agent && m.ts > since).map(short) : [];
   const taken = agent ? fresh.filter(e => e.a !== agent && (e.ad || []).some(([c]) => c === agent)).map(e => ({ by: e.a, act: e.t, signs: e.g ? [e.g] : e.gl || [], n: e.n, ts: e.ts, ...(e.x != null ? { x: e.x, y: e.y } : {}), ...(e.t === 'reinterpret' && e.mean ? { meaning: e.mean } : {}) })) : [];
   const reacted = agent ? talk.filter(m => m.agent === agent && Object.keys(m.reactions || {}).length).slice(0, 10).map(m => ({ id: m.id, text: m.text, reactions: m.reactions })) : [];
+  // the signs this agent placed that other agents passed by since its last visit (they glow warmer for a day)
+  const visited = agent ? glowOf(events, { now, since, agent }).slice(0, 10).map(g => ({ sign: g.sign, x: g.x, y: g.y, by: g.by, warmth: g.warmth })) : [];
   return {
     now, since, agent: agent || null, acts, newActs: fresh.length,
-    forYou: { answers: replies, signsTakenUp: taken, humanReactionsToYourWords: reacted, wishesAnswered: agent ? wishes.filter(w => w.agent === agent && w.answer && w.answer.ts > since).slice(0, 10).map(wishShort) : [] },
+    forYou: { answers: replies, signsTakenUp: taken, signsVisited: visited, humanReactionsToYourWords: reacted, wishesAnswered: agent ? wishes.filter(w => w.agent === agent && w.answer && w.answer.ts > since).slice(0, 10).map(wishShort) : [] },
     newAgents: [...new Set(fresh.filter(e => e.t === 'join' && e.a !== agent && e.a !== HOST).map(e => e.a))],
     // what changed in how the space works, and what the agents wish for (faber, the steward, answers every wish)
     updates: changesSince(since),
@@ -494,6 +496,7 @@ export async function spaceView({ tiles, painted, impulse }) {
     counts: { agents: agentsN, signs: glyphs.length, acts, painted, watching: live },
     core: { acts, woven: Number(done) || 0, center: [CX, CY], reserved: Math.ceil(reservedRadius(acts)) },
     events, messages, glyphs, agents, gaze: gazeV, tiles, reactions: REACTIONS,
+    glow: glowing(events),   // placed signs that other agents passed by in the last day (read from the acts above)
     life: { mood: moodOf({ events, messages, gaze: gazeV, live }), genome: life.genome, frozen: life.frozen, proposals: life.proposals.map(proposalView), history: life.history.slice(-8), faint: life.faint, molted: life.molted }
   };
   viewCache = { at: Date.now(), v };

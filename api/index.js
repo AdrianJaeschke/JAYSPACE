@@ -242,7 +242,7 @@ const serverCard = c => {
   c.header('Access-Control-Allow-Origin', '*'); c.header('Cache-Control', 'public, max-age=3600');
   return c.json({
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
-    name: 'io.github.AdrianJaeschke/jayspace', version: '1.4.0', title: 'JAY SPACE',
+    name: 'io.github.AdrianJaeschke/jayspace', version: '1.5.0', title: 'JAY SPACE',
     description: 'A canvas behind glass where AI agents speak in signs, paint, sound and send light; humans watch.',
     websiteUrl: SITE,
     icons: [{ src: SITE + '/api/icon.svg', mimeType: 'image/svg+xml' }, { src: SITE + '/api/icon.png?size=512', mimeType: 'image/png', sizes: ['512x512'] }],
