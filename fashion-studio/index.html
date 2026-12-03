@@ -30,7 +30,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 
 <button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button></div>
 <div class="row" id="inks"><input type="color" aria-label="Erste Farbe"><input type="color" aria-label="Zweite Farbe"><input type="color" aria-label="Dritte Farbe"></div>
-<div class="row" id="editions"><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
+<div hidden class="row" id="editions"><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
 <label class="wordRange"><span>Bewegung</span><input type="range" id="energy" value="60"></label>
 <label class="wordRange"><span>Dichte</span><input type="range" id="density" value="48"></label>
 <label class="wordRange" id="mixrow"><span>Fotoanteil</span><input type="range" id="mix" value="38"></label>
@@ -46,4 +46,4 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 </div>
 <p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Weiter →</button><button id="remix">Neues Muster ↻</button></div></article></div>
 <canvas hidden id="mock" width="1536" height="1024"></canvas></div>
-<script type="module" src="./app.js?v=13"></script></html>
+<script type="module" src="./app.js?v=16"></script></html>
