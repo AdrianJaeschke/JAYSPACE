@@ -125,7 +125,8 @@ footer .wordRange span{font-size:17px}
 #edit #dock{grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;row-gap:13px;padding:10px 5% calc(16px + env(safe-area-inset-bottom))}
 #edit #dock #next{grid-column:2;grid-row:1;background:#2145ff;color:white;justify-content:center;border-radius:100px;padding:15px 32px;min-width:min(225px,64vw);font-size:16px;white-space:nowrap}
 #edit #dock #next:hover{background:#1833cb}
-#edit #dock #steps{grid-row:2;grid-column:2}
+#edit #dock #steps{grid-row:2;grid-column:2;display:flex;align-items:center;gap:clamp(26px,8vw,44px)}
+#edit #steps .on{text-decoration:none}
 #edit #dock #prev{grid-row:1;grid-column:1}
 #edit #work{padding-bottom:calc(115px + env(safe-area-inset-bottom))}
 #edit:not(.loaded)[data-page="0"] #dock{row-gap:0}
