@@ -38,7 +38,8 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 </div>
 <div class="page" hidden><small>03 / 03</small><h2>Dein Shirt</h2>
 <div hidden id="fabric" class="row"><button>Creme</button><button>Weiß</button><button>Rosé</button></div>
-<label class="wordRange"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
+<label class="wordRange" id="logoRow" hidden><span>Schriftzug</span><input type="range" id="logoShift" aria-label="Bild im Schriftzug horizontal verschieben" value="50"></label>
+<label class="wordRange" id="sizeRow"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
 
 
 
@@ -46,4 +47,4 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 </div>
 <p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Weiter →</button><button id="remix">Neues Muster ↻</button></div></article></div>
 <canvas hidden id="mock" width="1536" height="1024"></canvas></div>
-<script type="module" src="./app.js?v=17"></script></html>
+<script type="module" src="./app.js?v=18"></script></html>

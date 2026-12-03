@@ -6,7 +6,7 @@ import * as T from './three.module.min.js';
 const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
 let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: reduce)').matches,r,scene,cam,path,tex=[],planes=[],colors=['#173cf4','#ffac0b','#f01379'],dirty=true;
 
-import {artwork,shirt,code} from './design.js?v=10'
+import {artwork,shirt,code} from './design.js?v=18'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -122,6 +122,7 @@ function revealPhoto(image){
 }
 
 function reset(){
+ $('logoShift').value=50
  $('maker').value=$('recipient').value=''
  if(busy)return
  clean();mediaSeed=1833;style=0;colors=defaults.slice()
@@ -135,6 +136,8 @@ function tint(input){
  input.parentElement.title=Math.round(fraction*100)+' %'
 }
 function render(){
+ $('logoRow').hidden=side!==0
+ $('sizeRow').hidden=side!==1
  ranges.forEach(tint)
 
  edit.classList.toggle('loaded',!!photo)
@@ -158,12 +161,23 @@ function render(){
  if(page===2)a.drawImage(mock,side===1?768:0,76,view.width,856,0,0,view.width,856)
  else a.drawImage(art,0,0,960,1140)
 }
+function drawShirt(){
+ shirt(mock,blank,art,q,fabric,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value)
+}
+$('logoShift').oninput=()=>{
+ tint($('logoShift'))
+ if(page!==2||side!==0)return
+ drawShirt()
+ const g=view.getContext('2d')
+ g.clearRect(0,0,view.width,view.height)
+ g.drawImage(mock,0,76,768,856,0,0,768,856)
+}
 function drawDesign(publicMode){
  const s=settings();
  artwork(art,s,publicMode?null:photo)
  let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
- link=location.origin+location.pathname+'#j='+token;code(q,link);shirt(mock,blank,art,q,fabric,+$('scale').value,$('maker').value,$('recipient').value)
+ link=location.origin+location.pathname+'#j='+token;code(q,link);drawShirt()
  pic=publicMode?null:photo
  base.dataset.key='';dirty=true;for(let x of tex)x.needsUpdate=true
 }
