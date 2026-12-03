@@ -45,7 +45,7 @@ moodSelect.onchange=()=>{setMood(+moodSelect.value);render()}
 function settings(){return {profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value}}
 function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
-function show(n){if(busy&&n)return;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Artwork gestalten →','Aufs Shirt →','▶ Animation testen'][n];$('views').hidden=n!==2;mark('steps',n);edit.scrollTop=0;render()}
+function show(n){bounce?.cancel();if(busy&&n)return;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Artwork gestalten →','Aufs Shirt →','▶ Animation testen'][n];$('views').hidden=n!==2;mark('steps',n);edit.scrollTop=0;render()}
 const moments=[...document.querySelectorAll('.moment')]
 let points=[],selected=0
 function captions(){return moments.map(el=>el.querySelector('input').value.trim())}
@@ -68,6 +68,63 @@ view.onclick=e=>{
  const x=.5+(e.clientX-box.left-box.width/2)/(scale*photo.width),y=.5+(e.clientY-box.top-box.height/2)/(scale*photo.height)
  if(x>=0&&x<=1&&y>=0&&y<=1){points[selected]=[x,y];selectPoint(selected)}
 }
+const looks=[
+ ['#1338de','#ffad12','#ec1465'],['#181819','#ecf1be','#66834b'],
+ ['#421133','#ff5722','#ffaddc'],['#074344','#75e1d4','#134ee8'],
+ ['#201648','#b087ff','#ff624c'],['#191b1b','#f6c819','#f7e7bf'],
+ ['#710d2c','#fb663c','#671daa'],['#031952','#61bdf6','#fc446e']
+]
+let look=0,previous=0,bounce
+function available(){return !edit.hidden&&page===0&&!photo&&!audio&&!scan&&!$('words').value&&!busy&&!document.hidden}
+function sample(index){
+ const palette=looks[index]
+ colors=palette.slice();style=[0,2,1,3,0,1,3,2][index]
+ mediaSeed=9387+index*28393;profile=[(index*47)%180,30+index*8,82,2]
+ $('energy').value=40+index*7;$('density').value=24+index*8
+}
+function cycle(now){
+ if(!available()||low){previous=now;return}
+ if(now-previous<2800)return
+ previous=now;look=(look+1)%looks.length;sample(look);render()
+ bounce=view.animate?.([
+ {transform:'translateY(5%) scale(.8,1.08) rotate(-4deg)'},
+ {transform:'translateY(-4%) scale(1.04,.96) rotate(2deg)',offset:.38},
+ {transform:'translateY(1%) scale(.98,1.025) rotate(-1deg)',offset:.68},
+ {transform:'none'}],{duration:695,easing:'cubic-bezier(.2,.66,.31,1)'})
+}
+function revealPhoto(image){
+ if(low||!view.getBoundingClientRect().width)return
+ bounce?.cancel()
+ const rect=view.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight
+ const overlay=canvas(),ratio=Math.min(1.6,1800/Math.max(w,h))
+ overlay.width=Math.round(w*ratio);overlay.height=Math.round(h*ratio)
+ overlay.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:50;background:#f9f8f4;cursor:pointer'
+ const g=overlay.getContext('2d')
+ if(!g)return
+ const mask=canvas();mask.width=960;mask.height=1140
+ artwork(mask,settings(),null)
+ const scale=Math.min(rect.width/480,rect.height/570)*.9
+ const cx=rect.left+rect.width/2+113*scale,cy=rect.top+rect.height/2-55*scale
+ const cover=Math.max(w/image.width,h/image.height),iw=image.width*cover,ih=image.height*cover
+ const finish=()=>overlay.remove()
+ overlay.onclick=finish;document.body.append(overlay)
+ const start=performance.now()
+ function frame(now){
+ if(!overlay.isConnected)return
+ const ms=Math.max(0,now-start),t=Math.min(1,ms/1120)
+ if(ms>1900){finish();return}
+ const u=t*t*(3-2*t),z=scale*Math.pow(Math.max(2,Math.hypot(w,h)/(54*scale)),u)
+ g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h)
+ g.globalCompositeOperation='source-over'
+ g.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih)
+ g.globalCompositeOperation='destination-in'
+ g.drawImage(mask,cx+(w/2-cx)*u-353*z,cy+(h/2-cy)*u-230*z,480*z,570*z)
+ overlay.style.opacity=Math.min(1,(1900-ms)/330)
+ requestAnimationFrame(frame)
+ }
+ frame(start)
+}
+
 function reset(){
  if(busy)return
  clean();mediaSeed=1833;style=0;colors=defaults.slice()
@@ -110,7 +167,7 @@ function test(publicMode){if(busy)return;scan=publicMode;drawDesign(scan);edit.h
 $('studio').onclick=openStudio;$('studio').textContent='Zum Studio ↗';$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):test(false)
 $('scan').onclick=()=>test(true);$('close').onclick=()=>test(false)
 buttons('steps',show);buttons('views',i=>{side=i;render()});buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
-for(const id of ['energy','density','mix','focus','scale','words'])$(id).oninput=()=>{if(id==='words'){full.checked=false;if(!photo&&!audio)$('media').textContent=$('words').value?'Textmuster':'Freies Muster'}render()}
+for(const id of ['energy','density','mix','focus','scale','words'])$(id).oninput=()=>{if(id==='words'){full.checked=false;if(!photo&&!audio)clearReading();if(!photo&&!audio)$('media').textContent=$('words').value?'Textmuster':'Freies Muster'}render()}
 inks.forEach((v,i)=>v.oninput=()=>{colors[i]=v.value;render()})
 $('remix').onclick=()=>{
  editions[position]=capture();editions.length=position+1
@@ -149,6 +206,7 @@ async function acceptFile(id,f){
  const image=await decodePhoto(f)
  phase='Bildgröße'
  const data=preparePhoto(image,canvas())
+ if(page===0&&!photo)try{revealPhoto(data.photo)}catch(e){console.warn(e)}
  phase='Vorschau'
  $('alt').open=false
  clean();mix.value=54;photo=data.photo;points=[[.5,.22],[.5,.5],[.5,.78]];photoURL=null;mediaSeed=hash(data.list.join());colors=data.palette;$('focus').value=50
@@ -169,7 +227,7 @@ $('save').onclick=()=>download(mock,'Shirt');$('qrSave').onclick=()=>download(q,
 function init(){
  let match=location.hash.match(/^#j=(\d{1,10})\.([0123])\.(\d{1,3})\.(\d{1,3})\.([\da-f]{6})\.([\da-f]{6})\.([\da-f]{6})(?:\.([\da-f]{8}))?$/i)
  if(match){seed=Number(match[1])>>>0;mediaSeed=seed^hash('');style=+match[2];$('energy').value=match[3];$('density').value=match[4];if(match[8])profile=match[8].match(/../g).map(x=>parseInt(x,16));colors=match.slice(5,8).map(x=>'#'+x);scan=true;startGraphics();drawDesign(true);update();play(true)}
- else openStudio()
+ else {sample(0);openStudio()}
 }
 function play(v){
  if(!v)player.pause()
@@ -295,6 +353,7 @@ r.render(scene,cam)
 }
 init();
 function frame(ts){
+cycle(ts);
 let dt=Math.min(80,ts-last)/1000;last=ts;
 if(!document.hidden&&edit.hidden){
 if(run){t=Math.min(1,t+dt/18);if(t===1)play(false);update()}
