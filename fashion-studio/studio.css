@@ -129,3 +129,23 @@ footer .wordRange span{font-size:17px}
 #edit #dock #prev{grid-row:1;grid-column:1}
 #edit #work{padding-bottom:calc(115px + env(safe-area-inset-bottom))}
 #edit:not(.loaded)[data-page="0"] #dock{row-gap:0}
+html:has(main:not([hidden])),body:has(main:not([hidden])){overflow:hidden;overscroll-behavior:none}
+main{position:fixed;inset:0;overflow:clip}
+main header{top:0;left:0;right:0;padding:clamp(25px,4.4dvh,60px) 0;justify-content:center}
+main header b{font-size:clamp(29px,4vw,50px);line-height:1;transform-origin:center}
+main #studio{position:absolute;right:5%}
+#edit #styles,#edit #inks,#edit #accent,#edit:not([data-page="1"]) #remix{display:none}
+#edit #dock #remix{grid-column:3;grid-row:1;justify-self:start;font-size:13px;line-height:1.15;padding:8px;max-width:120px}
+@media(max-width:700px){
+main #studio{top:100%;font-size:12px;padding:8px 12px}
+main section{top:max(126px,18dvh)}
+#edit[data-page="1"] #dock{grid-template-columns:36px 1fr 80px;column-gap:4px}
+#edit[data-page="1"] #dock #next{min-width:0;width:100%;padding:14px 8px}
+#edit[data-page="1"] #dock #steps{grid-column:1/-1;justify-self:center}
+#edit #dock #remix{font-size:12px;padding:6px 2px}
+}
+main section{left:5%;right:5%;top:17dvh;transform:none;text-align:center}
+main section h1,main section h1.caption{margin:0 auto;max-width:88vw;font-size:clamp(22px,min(4vw,5dvh),64px);text-wrap:balance;overflow-wrap:anywhere}
+main section p{margin:6px auto;font-size:14px}
+main section p:empty{display:none}
+@media(max-width:700px){main section{top:max(122px,18dvh)}main section h1,main section h1.caption{font-size:clamp(18px,min(6vw,3.4dvh),32px)}}

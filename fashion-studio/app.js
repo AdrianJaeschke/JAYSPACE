@@ -249,11 +249,10 @@ function init(){
 function play(v){
  if(!v)player.pause()
  
- go.dataset.stopped=v?'no':'yes';run=v;go.textContent=v?'Ⅱ Pause':t>=1?'↻ Noch einmal':t?'▶ Weiter':'▶ Reise starten'}
+ go.dataset.stopped=v?'no':'yes';run=v;go.hidden=v||t<1}
 go.onclick=()=>{if(t>=1)t=0;play(!run)};
 seek.oninput=()=>{t=seek.value/1000;play(false);update()};
-function motion(){ $('motion').textContent=low?'Kamerafahrt aktivieren':'Bewegung reduzieren';dirty=true}
-motion();$('motion').onclick=()=>{low=!low;motion()};
+seek.onchange=()=>{if(t<1)play(true)};
 function frameIndex(){
  if(!pic)return t<.24?0:t<.51?1:t<.78?2:3
  return Math.min(Math.floor(t*(4)),3)
@@ -263,16 +262,15 @@ const step=frameIndex()
 $('title').classList.toggle('caption',!!pic)
 if(pic){
  const count=4
- $('tag').textContent='0'+(step+1)+' / 0'+count+'  ·  JAY SPACE'
  $('title').textContent=step===3?'Dein Moment':captions()[step]||['Anfang','Wandel','Heute'][step]
  $('desc').textContent=''
 }else{
 let n=t<.24?0:t<.51?1:t<.78?2:3;
 $('title').textContent=['Dein J','Farbe','Spuren','Moment'][n]
-$('tag').textContent='0'+(n+1)+' / 04　 ·　 '+(scan?'QR-VORSCHAU':'LOKALER TEST')
 $('desc').textContent=['Berühre die Farben oder zieh am Faden.','Drei Farben, ein Rhythmus.','Die Linien deines Musters.',scan?'Dein persönliches Muster.':'Dein Moment.'][n]
 }
-seek.value=t*1000;tint(seek);$('time').textContent='0:'+String(Math.floor(t*18)).padStart(2,'0')+' / 0:18';dirty=true
+seek.value=t*1000;tint(seek);go.hidden=t<1||run;dirty=true
+
 }
 const stages=[0,.375,.645,1];
 const parts=[[0,0,1440,1710],[160,220,275,275],[900,370,340,395],[295,1110,755,389]];let mats=[],last=0,elapsed=0,painted=-100;
@@ -305,39 +303,41 @@ scene=new T.Scene();cam=new T.PerspectiveCamera(50,1,.1,65);
 path=new T.CatmullRomCurve3([[0,0,6],[1.2,.45,-2],[-.9,-.35,-8],[0,0,-16]].map(p=>new T.Vector3(...p)));
 for(let i=0;i<4;i++){
  const c=canvas();c.width=480;c.height=570
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,r.capabilities.getMaxAnisotropy());prints.push(map)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;map.anisotropy=Math.min(4,r.capabilities.getMaxAnisotropy());prints.push(map)
 }
 refill()
-for(let i=0;i<14;i++){
- const geo=new T.PlaneGeometry(1,1,80,28),ps=geo.attributes.position
- const sign=i%2?1:-1,z=2-i*1.95
+for(let i=0;i<12;i++){
+ const geo=new T.PlaneGeometry(1,1,235,14),ps=geo.attributes.position
  for(let k=0;k<ps.count;k++){
-  const u=ps.getX(k),v=ps.getY(k),bend=3.6*u+i*1.7
-  ps.setXYZ(k,u*6.6, v*(2.3+.48*Math.cos(bend))+1.15*Math.sin(bend)+.38*Math.sin(8*u+i),1.6*Math.cos(bend)+v*Math.sin(5*u+i))
+  const u=ps.getX(k)+.5,v=ps.getY(k),a=u*9+i*2.4+.54*Math.sin(u*16+i*.7)
+  const radius=2.9+.8*Math.sin(i*7.1)+v*(i%3===0?1.73:.24+i*.048)+.53*Math.cos(22*u+i)
+  ps.setXYZ(k,.7+radius*Math.cos(a),radius*.9*Math.sin(a),8-36*u+v*1.5*Math.sin(a*3))
  }
  geo.computeVertexNormals();geo.computeBoundingSphere()
  const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...shared,printMap:{value:prints[i%4]},seed:{value:i},light:{value:1}},
  vertexShader:`varying vec2 st;varying vec3 N,V;uniform float clock,seed;
  void main(){
  st=uv;vec3 q=position;
- q+=normal*.22*sin(clock+uv.x*6.+seed);
+ q.xy+=.29*vec2(sin(q.z*1.1+clock+seed),cos(q.z*.75+clock*.72+seed));
+ q+=normal*.15*sin(clock*1.4+uv.x*49.+seed);
  vec4 p=modelViewMatrix*vec4(q,1.);V=-p.xyz;N=normalMatrix*normal;gl_Position=projectionMatrix*p;}`,
  fragmentShader:wave+`
  uniform sampler2D printMap;uniform float light;varying vec2 st;varying vec3 N,V;
  void main(){
  float w=ripple();
- vec2 coord=st+vec2(.015,.055)*w;
- float facing=abs(dot(normalize(N),normalize(V)));
- vec3 pigment=texture2D(printMap,clamp(coord,.001,.999)).rgb;
- float sheen=pow(1.-min(facing,1.),3.);
- vec3 col=pigment*(.34+.74*facing)+vec3(.38*sheen+.12*abs(w));
+ float y=st.y+w*.18;
+ float a=y*6.28+sin(st.x*37.+clock)*1.2;
+ float shine=pow(max(0.,cos(a)),18.);
+ float fiber=.89+.11*sin(y*126.+sin(st.x*13.)*4.);
+ float f=pow(max(0.,1.-abs(dot(normalize(N),normalize(V)))),2.4);
+ vec3 ink=texture2D(printMap,vec2(st.x*18.+w*.025,clamp(y,.001,.999))).rgb;
+ vec3 col=ink*(.24+1.1*pow(abs(sin(a*.5)),2.)+f)*fiber+vec3(1.,.79,.61)*(.58*shine+.22*f+.22*abs(w));
+ col+=.36*vec3(.8,.64,.42)*smoothstep(.964,1.,abs(st.y*2.-1.));
  gl_FragColor=vec4(col*light*exp(-.115*length(V)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`})
  const sheet=new T.Mesh(geo,m)
- sheet.position.set(sign*(2.55+.65*Math.sin(i*4)),1.42*Math.sin(i*2.3),z)
- sheet.rotation.set(.34*Math.sin(i),sign*.67,i*1.19)
  mats.push(sheet);scene.add(sheet)
 }
 r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.22;
@@ -366,14 +366,12 @@ function size(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 function paint(){
 if(!r){
 let i=frameIndex(), key=i+'-'+mix.value;
-if(base.dataset.key!==key){base.dataset.key=key;let c=document.createElement('canvas');let [x,y,w,h]=pic?(i===3?[0,0,pic.width,pic.height]:crop(pic,points[i],i)):parts[i];c.width=w;c.height=h;c.getContext('2d').drawImage(pic||art,x,y,w,h,0,0,w,h);base.style.display='none';let old=$('fallback');if(old)old.remove();let el=document.createElement('img');el.id='fallback';el.src=c.toDataURL();el.style='position:absolute;right:6%;width:43%;height:52%;top:26%;object-fit:contain';if(innerWidth<700)el.style='position:absolute;top:39%;height:39%;width:100%;object-fit:contain';base.after(el)}return}
+if(base.dataset.key!==key){base.dataset.key=key;let c=document.createElement('canvas');let [x,y,w,h]=pic?(i===3?[0,0,pic.width,pic.height]:crop(pic,points[i],i)):parts[i];c.width=w;c.height=h;c.getContext('2d').drawImage(pic||art,x,y,w,h,0,0,w,h);base.style.display='none';let old=$('fallback');if(old)old.remove();let el=document.createElement('img');el.id='fallback';el.src=c.toDataURL();el.style='position:absolute;right:20%;width:60%;height:50%;top:34%;object-fit:contain';if(innerWidth<700)el.style='position:absolute;top:39%;height:39%;width:100%;object-fit:contain';base.after(el)}return}
 let mobile=cam.aspect<.83,progress=low?0:t;cam.position.copy(path.getPointAt(progress));cam.rotation.z=low?0:.055*Math.sin(t*Math.PI*4);
 shared.clock.value=low?0:elapsed*.57+progress*6
-mats.forEach((sheet,i)=>{
- const distance=cam.position.z-sheet.position.z
- sheet.visible=distance>1.5&&distance<23&&t<.94
- sheet.material.uniforms.light.value=T.MathUtils.smoothstep(distance,1.5,4)*(1-T.MathUtils.smoothstep(t,.73,.94))*(1-T.MathUtils.smoothstep(distance,16,23))
- sheet.rotation.z=i*1.19+.13*Math.sin(shared.clock.value*.65+i)
+mats.forEach(sheet=>{
+ sheet.visible=t<.94
+ sheet.material.uniforms.light.value=1-T.MathUtils.smoothstep(t,.73,.94)
 })
 for(let i=0;i<4;i++){
 let obj=planes[i],map=tex[i],s=stages[i],delta=t-s,dist=6+(low?0:-delta*12),opacity=i===0?1-T.MathUtils.smoothstep(t,.075,.245):i===3?T.MathUtils.smoothstep(t,.75,.93):1-T.MathUtils.smoothstep(Math.abs(delta),.035,.175);
@@ -388,8 +386,8 @@ let reveal=i===3&&pic&&!scan,source=pic||art;
 if(map.image!==source){map.image=source;map.needsUpdate=true}
 let [x,y,w,h]=reveal?[0,0,pic.width,pic.height]:pic?crop(pic,points[i],i,low?.5:Math.max(0,Math.min(1,t*count-i))):parts[i];
 map.repeat.set(w/source.width,h/source.height);map.offset.set(x/source.width,1-(y+h)/source.height);
-let anchor=path.getPointAt(low?0:pic?t-delta*.08:s),height=Math.min(mobile?2.45:3.95,(mobile?4.55:2.48)*cam.aspect*h/w);
-obj.position.set(anchor.x+(mobile?0:1.04*cam.aspect),anchor.y-(mobile?.48:0),anchor.z-6);
+let anchor=path.getPointAt(low?0:pic?t-delta*.08:s),height=Math.min(mobile?2.45:2.85,(mobile?4.55:2.48)*cam.aspect*h/w);
+obj.position.set(anchor.x,anchor.y-.48,anchor.z-6);
 obj.scale.set(height*w/h,height,1);obj.rotation.z=reveal?cam.rotation.z:low?0:delta*.48;let un=obj.material.uniforms;un.kind.value=pic?(reveal?-1:1):i;un.fade.value=opacity;un.drift.value=low?0:1;un.crop.value.set(map.offset.x,map.offset.y,map.repeat.x,map.repeat.y);
 }
 r.render(scene,cam)

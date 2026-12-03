@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JAY SPACE — Thoughts to Wear</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090920;color:white;font:15px Arial,sans-serif}main{height:100dvh;overflow:hidden;position:relative;background:radial-gradient(ellipse at 75% 40%,#3130a1,#0c0b32 53%,#060617)}canvas,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#still{object-position:75% center;opacity:.8}header,footer{position:absolute;left:5%;right:5%;display:flex;align-items:center;gap:14px}header{top:5%;justify-content:space-between}b{font:1000 23px Arial;letter-spacing:-1.6px;transform:scaleX(1.2);transform-origin:left}button,label{cursor:pointer;color:inherit;border:1px solid #ffffff58;background:#11122b66;padding:13px 19px;border-radius:50px;font:bold 13px Arial;backdrop-filter:blur(15px)}button:hover,label:hover{background:#464593}section{position:absolute;left:6%;top:46%;transform:translateY(-50%);pointer-events:none;text-shadow:0 2px 32px #08071e}small{font:12px monospace;letter-spacing:2px}h1{font-size:clamp(70px,10vw,178px);letter-spacing:-.085em;margin:16px 0 28px;line-height:.94}section p{font-size:18px;line-height:1.5;max-width:320px}footer{bottom:6%;flex-wrap:wrap}#go{background:white;color:#101024;padding:17px 26px;font-size:15px}input[type=range]{flex:1;min-width:60px;accent-color:#ffbc37;cursor:ew-resize;height:32px}#time{font:12px monospace}dialog{width:min(930px,96vw);border:none;background:#f8f5ed;padding:24px;border-radius:22px;color:#121122}dialog::backdrop{background:#060719de}dialog button,dialog label{background:#141323;color:white;display:inline-block;margin:4px}#mock{width:100%;height:min(46vh,460px);object-fit:contain;position:static}dialog p{line-height:1.5}#close{float:right}#mix{width:40%;vertical-align:middle}#bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#err{position:absolute;top:14%;left:5%}button:focus-visible,input:focus-visible{outline:3px solid orange}
-@media(max-width:700px){header{top:3%}b{font-size:17px}section{top:16%;transform:none}h1{margin:9px 0;font-size:17vw}section p{font-size:14px;max-width:245px}footer{bottom:4%;gap:8px}#go{padding:14px 17px}#motion{position:absolute;bottom:60px;right:0;font-size:11px}#mock{height:auto}dialog{padding:14px}#still{object-position:center 72%;object-fit:contain}}
+@media(max-width:700px){header{top:3%}b{font-size:17px}section{top:16%;transform:none}h1{margin:9px 0;font-size:17vw}section p{font-size:14px;max-width:245px}footer{bottom:4%;gap:8px}#go{padding:14px 17px}#mock{height:auto}dialog{padding:14px}#still{object-position:center 72%;object-fit:contain}}
 @font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 b,h1,h2,button,label,body{font-family:Archivo,Arial,sans-serif}
 b{font-weight:900;font-variation-settings:"wdth" 125,"wght" 900;letter-spacing:-.055em;transform:scaleX(1.09)}
@@ -11,8 +11,8 @@ main:after{content:"";position:absolute;inset:0;pointer-events:none;background:l
 header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
-<div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.png" alt=""><header><b>JAY SPACE</b><button id="studio">Shirt gestalten ↗</button></header><section><small id="tag">01 / 04　 ·　 THOUGHTS TO WEAR</small><h1 id="title">Moment</h1><p id="desc">Zieh am Faden und entdecke die Erinnerung hinter dem Shirt.</p></section><footer><button id="go">▶ Reise starten</button><label class="wordRange"><span>Erinnerung</span><input id="seek" type="range" aria-label="Durch die Erinnerung reisen" min="0" max="1000" value="0"></label><span id="time">0:00 / 0:18</span><button id="motion">Bewegung reduzieren</button></footer></main>
-<link rel="stylesheet" href="studio.css?v=10">
+<div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.png" alt=""><header><b>JAY SPACE</b><button id="studio">Shirt gestalten ↗</button></header><section><h1 id="title">Moment</h1><p id="desc">Zieh am Faden und entdecke die Erinnerung hinter dem Shirt.</p></section><footer><button hidden id="go">↻ Noch einmal</button><label class="wordRange"><span>Erinnerung</span><input id="seek" type="range" aria-label="Durch die Erinnerung reisen" min="0" max="1000" value="0"></label></footer></main>
+<link rel="stylesheet" href="studio.css?v=13">
 <div id="edit" hidden><nav><b>JAY SPACE</b></nav>
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
@@ -22,7 +22,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <p id="media" aria-live="polite"></p>
 <div id="moments" hidden>
 <h3>Meilensteine <span>optional</span></h3>
-<p class="hint">Wähle eine Zeile und tippe im Foto auf das passende Detail.</p>
+
 <div class="moment"><button aria-label="Ausschnitt 1 wählen"><canvas width="100" height="100"></canvas>01</button><input type="text" aria-label="Meilenstein 1" maxlength="100" placeholder="Der Anfang …"></div><div class="moment"><button aria-label="Ausschnitt 2 wählen"><canvas width="100" height="100"></canvas>02</button><input type="text" aria-label="Meilenstein 2" maxlength="100" placeholder="Was sich verändert hat …"></div><div class="moment"><button aria-label="Ausschnitt 3 wählen"><canvas width="100" height="100"></canvas>03</button><input type="text" aria-label="Meilenstein 3" maxlength="100" placeholder="Was bleibt …"></div></div>
 <div id="names"><label>Made by <input id="maker" maxlength="16" placeholder="Vorname"></label><label>For <input id="recipient" maxlength="16" placeholder="Vorname"></label></div>
 <p class="hint">Bleibt lokal bis zum Neuladen.</p></div>
@@ -30,7 +30,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 
 <button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button></div>
 <div class="row" id="inks"><input type="color" aria-label="Erste Farbe"><input type="color" aria-label="Zweite Farbe"><input type="color" aria-label="Dritte Farbe"></div>
-<div class="row" id="editions"><button id="remix">Neues Muster ↻</button><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
+<div class="row" id="editions"><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
 <label class="wordRange"><span>Bewegung</span><input type="range" id="energy" value="60"></label>
 <label class="wordRange"><span>Dichte</span><input type="range" id="density" value="48"></label>
 <label class="wordRange" id="mixrow"><span>Fotoanteil</span><input type="range" id="mix" value="38"></label>
@@ -40,10 +40,10 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div id="fabric" class="row"><button>Creme</button><button>Weiß</button><button>Rosé</button></div>
 <label class="wordRange"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
 
-<p class="hint">Das ganze Foto erscheint am Ende der lokalen Animation. Der QR-Code enthält nur das Muster.</p>
+
 
 
 </div>
-<p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Artwork gestalten →</button></div></article></div>
+<p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Weiter →</button><button id="remix">Neues Muster ↻</button></div></article></div>
 <canvas hidden id="mock" width="1536" height="1024"></canvas></div>
-<script type="module" src="./app.js?v=10"></script></html>
+<script type="module" src="./app.js?v=13"></script></html>
