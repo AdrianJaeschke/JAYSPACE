@@ -2,7 +2,7 @@ import {suggest,crop} from './moments.js'
 import {analyse,moods} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import * as T from './three.module.min.js';
-const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),seek=$('seek'),go=$('go'),full=$('full'),mix=$('mix');
+const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),seek=$('seek'),go=$('go'),mix=$('mix');
 let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: reduce)').matches,r,scene,cam,path,tex=[],planes=[],colors=['#173cf4','#ffac0b','#f01379'],dirty=true;
 
 import {artwork,shirt,code} from './design.js?v=8'
@@ -104,7 +104,7 @@ function revealPhoto(image){
  if(!g)return
  const mask=canvas();mask.width=960;mask.height=1140
  artwork(mask,settings(),null)
- const scale=Math.min(rect.width/480,rect.height/570)*.9
+ const scale=Math.min(rect.width/480,rect.height/570)
  const cx=rect.left+rect.width/2+113*scale,cy=rect.top+rect.height/2-55*scale
  const cover=Math.max(w/image.width,h/image.height),iw=image.width*cover,ih=image.height*cover
  const finish=()=>overlay.remove()
@@ -144,7 +144,7 @@ function render(){
  $('reading').hidden=!reading
  $('undo').disabled=position===0;$('redo').disabled=position+1>=editions.length
  
- $('mixrow').hidden=$('focusrow').hidden=!photo;full.parentElement.hidden=!photo&&!''.trim()
+ $('mixrow').hidden=$('focusrow').hidden=!photo
  mark('styles',style);mark('views',side);mark('fabric',fabric);inks.forEach((v,i)=>v.value=colors[i])
  seed=(mediaSeed^hash('')^remixes)>>>0
  $('pick').textContent=photo?'Foto wechseln':'Foto wählen'
@@ -154,7 +154,7 @@ function render(){
  view.width=page===2?(side===2?1536:768):960;view.height=page===2?1024:1140
  let a=view.getContext('2d');a.clearRect(0,0,view.width,view.height)
  if(page===2)a.drawImage(mock,side===1?768:0,0,view.width,1024,0,0,view.width,1024)
- else a.drawImage(art,48,57,864,1026)
+ else a.drawImage(art,0,0,960,1140)
 }
 function drawDesign(publicMode){
  const s=settings();
@@ -180,7 +180,7 @@ $('remix').onclick=()=>{
  editions.push(capture());position++;render()
 }
 function clean(){clearReading();points=[];selected=0;for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
- player.pause();player.removeAttribute('src');player.load();player.hidden=true;audio=false;photo=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;full.checked=false;remixes=0
+ player.pause();player.removeAttribute('src');player.load();player.hidden=true;audio=false;photo=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;remixes=0
 }
 $('reset').onclick=reset
 for(const id of ['file']){
@@ -254,21 +254,21 @@ function motion(){ $('motion').textContent=low?'Kamerafahrt aktivieren':'Bewegun
 motion();$('motion').onclick=()=>{low=!low;motion()};
 function frameIndex(){
  if(!pic)return t<.24?0:t<.51?1:t<.78?2:3
- return Math.min(Math.floor(t*(full.checked?4:3)),full.checked?3:2)
+ return Math.min(Math.floor(t*(4)),3)
 }
 function update(){
 const step=frameIndex()
 $('title').classList.toggle('caption',!!pic)
 if(pic){
- const count=full.checked?4:3
+ const count=4
  $('tag').textContent='0'+(step+1)+' / 0'+count+'  ·  JAY SPACE'
- $('title').textContent=step===3?''.trim().slice(0,110)||'Dein Moment':captions()[step]||['Anfang','Wandel','Heute'][step]
+ $('title').textContent=step===3?'Dein Moment':captions()[step]||['Anfang','Wandel','Heute'][step]
  $('desc').textContent=''
 }else{
 let n=t<.24?0:t<.51?1:t<.78?2:3;
 $('title').textContent=['Dein J','Farbe','Spuren','Moment'][n]
 $('tag').textContent='0'+(n+1)+' / 04　 ·　 '+(scan?'QR-VORSCHAU':'LOKALER TEST')
-$('desc').textContent=['Berühre die Farben oder zieh am Faden.','Drei Farben, ein Rhythmus.','Die Linien deines Musters.',scan?'Dein persönliches Muster.':full.checked?''.trim().slice(0,110)||'Dein Moment.':'Das Original bleibt privat.'][n]
+$('desc').textContent=['Berühre die Farben oder zieh am Faden.','Drei Farben, ein Rhythmus.','Die Linien deines Musters.',scan?'Dein persönliches Muster.':'Dein Moment.'][n]
 }
 seek.value=t*1000;$('time').textContent='0:'+String(Math.floor(t*18)).padStart(2,'0')+' / 0:18';dirty=true
 }
@@ -332,6 +332,7 @@ void main(){
 vec2 p=st*2.-1.;float a=atan(p.y,p.x+.00001);float w=ripple();
 float r=length(p)+drift*(.048*sin(a*4.+clock)+.033*sin(a*7.-clock*.78))+.07*w;
 vec2 uv0=clamp(st+p*(.04*w+.01*drift*sin(clock+st.y*9.)),.002,.998);
+if(kind<0.){uv0=st;w=0.;}
 vec3 c=texture2D(photo,crop.xy+uv0*crop.zw).rgb;
 float mask=1.-smoothstep(.79,1.,r);
 if(kind<.5)mask=1.;mask*=texture2D(photo,crop.xy+uv0*crop.zw).a;
@@ -350,26 +351,26 @@ function size(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 }catch(e){r=null;base.style.display='block';console.warn(e)}}
 function paint(){
 if(!r){
-let i=frameIndex(), key=i+'-'+full.checked+'-'+mix.value;
+let i=frameIndex(), key=i+'-'+mix.value;
 if(base.dataset.key!==key){base.dataset.key=key;let c=document.createElement('canvas');let [x,y,w,h]=pic?(i===3?[0,0,pic.width,pic.height]:crop(pic,points[i],i)):parts[i];c.width=w;c.height=h;c.getContext('2d').drawImage(pic||art,x,y,w,h,0,0,w,h);base.style.display='none';let old=$('fallback');if(old)old.remove();let el=document.createElement('img');el.id='fallback';el.src=c.toDataURL();el.style='position:absolute;right:6%;width:43%;height:52%;top:26%;object-fit:contain';if(innerWidth<700)el.style='position:absolute;top:39%;height:39%;width:100%;object-fit:contain';base.after(el)}return}
 let mobile=cam.aspect<.83,progress=low?0:t;cam.position.copy(path.getPointAt(progress));cam.rotation.z=low?0:.055*Math.sin(t*Math.PI*4);
 mats.forEach((m,i)=>{m.uniforms.ink.value.set(colors[i%3]);m.uniforms.clock.value=low?0:elapsed*.57+progress*6});
 for(let i=0;i<4;i++){
 let obj=planes[i],map=tex[i],s=stages[i],delta=t-s,dist=6+(low?0:-delta*12),opacity=i===0?1-T.MathUtils.smoothstep(t,.075,.245):i===3?T.MathUtils.smoothstep(t,.75,.93):1-T.MathUtils.smoothstep(Math.abs(delta),.035,.175);
-const count=full.checked?4:3
+const count=4
 if(pic){
  s=(i+.5)/count;delta=t-s
  const u=t*count-i,edge=.115
  opacity=i>=count?0:(i===0?1:T.MathUtils.smoothstep(u,-edge,edge))*(i===count-1?1:1-T.MathUtils.smoothstep(u,1-edge,1+edge))
 }
 obj.visible=opacity>0;if(!obj.visible)continue;
-let reveal=i===3&&pic&&full.checked&&!scan,source=pic||art;
+let reveal=i===3&&pic&&!scan,source=pic||art;
 if(map.image!==source){map.image=source;map.needsUpdate=true}
 let [x,y,w,h]=reveal?[0,0,pic.width,pic.height]:pic?crop(pic,points[i],i,low?.5:Math.max(0,Math.min(1,t*count-i))):parts[i];
 map.repeat.set(w/source.width,h/source.height);map.offset.set(x/source.width,1-(y+h)/source.height);
 let anchor=path.getPointAt(low?0:pic?t-delta*.08:s),height=Math.min(mobile?2.45:3.95,(mobile?4.55:2.48)*cam.aspect*h/w);
 obj.position.set(anchor.x+(mobile?0:1.04*cam.aspect),anchor.y-(mobile?.48:0),anchor.z-6);
-obj.scale.set(height*w/h,height,1);obj.rotation.z=low?0:delta*.48;let un=obj.material.uniforms;un.original.value=pic&&!reveal?1:0;un.kind.value=pic?(reveal?0:1):i;un.fade.value=opacity;un.drift.value=low?0:1;un.crop.value.set(map.offset.x,map.offset.y,map.repeat.x,map.repeat.y);
+obj.scale.set(height*w/h,height,1);obj.rotation.z=reveal?cam.rotation.z:low?0:delta*.48;let un=obj.material.uniforms;un.original.value=pic&&!reveal?1:0;un.kind.value=pic?(reveal?-1:1):i;un.fade.value=opacity;un.drift.value=low?0:1;un.crop.value.set(map.offset.x,map.offset.y,map.repeat.x,map.repeat.y);
 }
 r.render(scene,cam)
 }

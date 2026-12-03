@@ -12,8 +12,8 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
 <div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.png" alt=""><header><b>JAY SPACE</b><button id="studio">Shirt gestalten ↗</button></header><section><small id="tag">01 / 04　 ·　 THOUGHTS TO WEAR</small><h1 id="title">Moment</h1><p id="desc">Zieh am Faden und entdecke die Erinnerung hinter dem Shirt.</p></section><footer><button id="go">▶ Reise starten</button><input id="seek" type="range" aria-label="Durch die Erinnerung reisen" min="0" max="1000" value="0"><span id="time">0:00 / 0:18</span><button id="motion">Bewegung reduzieren</button></footer></main>
-<link rel="stylesheet" href="studio.css?v=8">
-<div id="edit" hidden><nav><b>JAY SPACE</b><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div></nav>
+<link rel="stylesheet" href="studio.css?v=9">
+<div id="edit" hidden><nav><b>JAY SPACE</b></nav>
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas><div id="views"><button>Vorne</button><button>Hinten</button><button>Beide</button></div></div>
 <article>
 <div class="page"><small>THOUGHTS TO WEAR</small><h2 id="question">Was bleibt?</h2>
@@ -40,10 +40,10 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div id="fabric" class="row"><button>Creme</button><button>Weiß</button><button>Rosé</button></div>
 <label>Druckgröße<input type="range" min="70" max="100" id="scale" value="94"></label>
 
-<p class="hint">Die Animation zeigt deine Ausschnitte und Texte nur lokal. Der QR-Code enthält nur das Muster.</p>
-<label><input type="checkbox" id="full"> Original am Ende lokal zeigen</label>
+<p class="hint">Das ganze Foto erscheint am Ende der lokalen Animation. Der QR-Code enthält nur das Muster.</p>
+
 
 </div>
-<p id="note" role="status"></p><div class="row"><button id="prev">←</button><button id="next">Artwork gestalten →</button></div></article></div>
+<p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Artwork gestalten →</button></div></article></div>
 <canvas hidden id="mock" width="1536" height="1024"></canvas></div>
-<script type="module" src="./app.js?v=8"></script></html>
+<script type="module" src="./app.js?v=9"></script></html>
