@@ -150,3 +150,8 @@ main section h1,main section h1.caption{margin:0 auto;max-width:88vw;font-size:c
 main section p{margin:6px auto;font-size:14px}
 main section p:empty{display:none}
 @media(max-width:700px){main section{top:max(122px,18dvh)}main section h1,main section h1.caption{font-size:clamp(18px,min(6vw,3.4dvh),32px)}}
+main .journeyActions{position:absolute;right:5%;display:flex;align-items:center;gap:16px}
+main .journeyActions #studio{position:static}
+main .journeyActions #go{font-size:12px;font-weight:600;border:0;background:none;backdrop-filter:none;color:white;padding:12px 0;border-radius:0}
+main .journeyActions #go:hover{opacity:.78}
+@media(max-width:900px){main .journeyActions{right:auto;left:50%;transform:translateX(-50%);top:calc(100% - 14px);white-space:nowrap}main section{top:max(126px,19dvh)}}

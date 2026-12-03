@@ -3,7 +3,7 @@ import {suggest,crop} from './moments.js'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import * as T from './three.module.min.js';
-const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),seek=$('seek'),go=$('go'),mix=$('mix');
+const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
 let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: reduce)').matches,r,scene,cam,path,tex=[],planes=[],colors=['#173cf4','#ffac0b','#f01379'],dirty=true;
 
 import {artwork,shirt,code} from './design.js?v=10'
@@ -211,7 +211,7 @@ function test(publicMode){
  t=0;elapsed=0;update();play(true)
  if(!portal(edit))edit.hidden=true
 }
-$('studio').onclick=openStudio;$('studio').textContent='Zum Studio ↗';$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):test(false)
+$('studio').onclick=openStudio;$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):test(false)
 buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
 for(const id of ['energy','density','mix','focus','scale'])$(id).oninput=render
 inks.forEach((v,i)=>v.oninput=()=>{colors[i]=v.value;render()})
@@ -291,9 +291,7 @@ function play(v){
  if(!v)player.pause()
  
  go.dataset.stopped=v?'no':'yes';run=v;go.hidden=v||t<1}
-go.onclick=()=>{if(t>=1)t=0;play(!run)};
-seek.oninput=()=>{t=seek.value/1000;play(false);update()};
-seek.onchange=()=>{if(t<1)play(true)};
+go.onclick=()=>{t=0;elapsed=0;play(true);update()};
 function frameIndex(){
  if(!pic)return t<.24?0:t<.51?1:t<.78?2:3
  return Math.min(Math.floor(t*(4)),3)
@@ -308,9 +306,9 @@ if(pic){
 }else{
 let n=t<.24?0:t<.51?1:t<.78?2:3;
 $('title').textContent=['Dein J','Farbe','Spuren','Moment'][n]
-$('desc').textContent=['Berühre die Farben oder zieh am Faden.','Drei Farben, ein Rhythmus.','Die Linien deines Musters.',scan?'Dein persönliches Muster.':'Dein Moment.'][n]
+$('desc').textContent=['Berühre die Farben.','Drei Farben, ein Rhythmus.','Die Linien deines Musters.',scan?'Dein persönliches Muster.':'Dein Moment.'][n]
 }
-seek.value=t*1000;tint(seek);go.hidden=t<1||run;dirty=true
+go.hidden=t<1||run;dirty=true
 
 }
 const stages=[0,.375,.645,1];
