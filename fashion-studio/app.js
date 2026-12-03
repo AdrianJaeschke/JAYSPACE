@@ -1,11 +1,11 @@
 import {suggest,crop} from './moments.js'
-import {analyse,moods} from './vision.js'
+import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import * as T from './three.module.min.js';
 const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),seek=$('seek'),go=$('go'),mix=$('mix');
 let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: reduce)').matches,r,scene,cam,path,tex=[],planes=[],colors=['#173cf4','#ffac0b','#f01379'],dirty=true;
 
-import {artwork,shirt,code} from './design.js?v=8'
+import {artwork,shirt,code} from './design.js?v=10'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -13,12 +13,10 @@ let accent='',page=0,side=1,fabric=0,style=0,seed=1833,mediaSeed=1833,remixes=0,
 const inks=[...$('inks').querySelectorAll('input')],defaults=colors.slice()
 const hash=str=>[...str].reduce((a,b)=>(Math.imul(a^b.codePointAt(0),16777619)>>>0),2166136261)
 let reading=null,profile=null,editions=[],position=0
-const moodSelect=$('mood')
-for(const [i,name] of moods.entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=name;moodSelect.append(opt)}
 function clearReading(){reading=null;profile=null;editions=[];position=remixes=0}
 function setMood(i){
  const [power,size]=[[16,18],[38,31],[72,56],[88,71],[26,46],[48,35]][i]
- profile[3]=i;moodSelect.value=String(i)
+ profile[3]=i
  $('energy').value=Math.round(power*.78+profile[2]*.22)
  $('density').value=Math.round(size*.65+profile[1]*.35)
 }
@@ -29,24 +27,20 @@ function interpret(){
  profile=[reading.direction,reading.detail,reading.contrast,reading.mood]
  mediaSeed=reading.seed;colors=reading.palette.slice();style=reading.style
  setMood(reading.mood)
- $('traits').textContent=reading.description
- $('suggestion').textContent='Vorschlag · '+moods[reading.mood]
 }
 function capture(){return {style,remixes,profile:profile?.slice(),colors:colors.slice(),values:['energy','density','mix','focus'].map(k=>$(k).value)}}
 function restore(i){
  if(i<0||i>=editions.length)return
  editions[position]=capture();position=i
  let v=editions[i];style=v.style;remixes=v.remixes;colors=v.colors.slice();profile=v.profile?.slice()
- if(profile)moodSelect.value=String(profile[3])
  ;['energy','density','mix','focus'].forEach((k,j)=>$(k).value=v.values[j]);render()
 }
 $('undo').onclick=()=>restore(position-1)
 $('redo').onclick=()=>restore(position+1)
-moodSelect.onchange=()=>{setMood(+moodSelect.value);render()}
 function settings(){return {profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value}}
 function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
-function show(n){bounce?.cancel();if(busy&&n)return;const fade=page===1&&n===2;if(fade)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Artwork gestalten →','Aufs Shirt →','▶ Animation testen'][n];$('views').hidden=n!==2;mark('steps',n);edit.scrollTop=0;render();if(fade&&!low)fadeShirt()}
+function show(n){bounce?.cancel();if(busy&&n)return;const fade=page===1&&n===2;if(fade)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Animation starten →'][n];mark('steps',n);edit.scrollTop=0;render();if(fade&&!low)fadeShirt()}
 const moments=[...document.querySelectorAll('.moment')]
 let points=[],selected=0
 function captions(){return moments.map(el=>el.querySelector('input').value.trim())}
@@ -133,7 +127,15 @@ function reset(){
  $('media').textContent='Freies Muster'
  $('energy').value=60;$('density').value=48;setMessage();render()
 }
+const ranges=[...document.querySelectorAll('.wordRange input')]
+function tint(input){
+ const fraction=(input.valueAsNumber-Number(input.min||0))/(Number(input.max||100)-Number(input.min||0))
+ input.parentElement.style.setProperty('--level',fraction*100+'%')
+ input.parentElement.title=Math.round(fraction*100)+' %'
+}
 function render(){
+ ranges.forEach(tint)
+
  edit.classList.toggle('loaded',!!photo)
  $('next').hidden=!photo&&page===0
  $('accent').hidden=!accent||colors.includes(accent);$('accent').style.color=accent
@@ -141,19 +143,18 @@ function render(){
  $('moments').hidden=!photo;view.style.cursor=page===0&&photo?'crosshair':'default'
  if(page===0&&photo)selectPoint(selected)
 
- $('reading').hidden=!reading
  $('undo').disabled=position===0;$('redo').disabled=position+1>=editions.length
  
  $('mixrow').hidden=$('focusrow').hidden=!photo
- mark('styles',style);mark('views',side);mark('fabric',fabric);inks.forEach((v,i)=>v.value=colors[i])
+ mark('styles',style);mark('fabric',fabric);inks.forEach((v,i)=>v.value=colors[i])
  seed=(mediaSeed^hash('')^remixes)>>>0
  $('pick').textContent=photo?'Foto wechseln':'Foto wählen'
  $('question').textContent=photo?'Dein Foto':audio?'Dein Klang':'Was bleibt?'
  if(page===0&&photo){view.style.aspectRatio=photo.width+'/'+photo.height;view.width=photo.width;view.height=photo.height;view.getContext('2d').drawImage(photo,0,0);return}
  view.style.aspectRatio="";drawDesign(false)
- view.width=page===2?(side===2?1536:768):960;view.height=page===2?1024:1140
+ view.width=page===2?768:960;view.height=page===2?856:1140
  let a=view.getContext('2d');a.clearRect(0,0,view.width,view.height)
- if(page===2)a.drawImage(mock,side===1?768:0,0,view.width,1024,0,0,view.width,1024)
+ if(page===2)a.drawImage(mock,side===1?768:0,76,view.width,856,0,0,view.width,856)
  else a.drawImage(art,0,0,960,1140)
 }
 function drawDesign(publicMode){
@@ -169,7 +170,7 @@ function setMessage(msg=''){$('note').textContent=msg}
 function openStudio(){if(busy)return;play(false);player.pause();scan=false;edit.hidden=false;document.querySelector('main').hidden=true;show(page)}
 function test(publicMode){if(busy)return;scan=publicMode;drawDesign(scan);edit.hidden=true;document.querySelector('main').hidden=false;startGraphics();player.pause();if(audio)player.currentTime=0;t=0;elapsed=0;update();play(true)}
 $('studio').onclick=openStudio;$('studio').textContent='Zum Studio ↗';$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):test(false)
-buttons('views',i=>{side=i;render()});buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
+buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
 for(const id of ['energy','density','mix','focus','scale'])$(id).oninput=render
 inks.forEach((v,i)=>v.oninput=()=>{colors[i]=v.value;render()})
 $('remix').onclick=()=>{
@@ -221,7 +222,7 @@ async function acceptFile(id,f){
 function move(dir){
  if(!page)return
  if(page===1)style=(style+dir+4)%4
- else side=(side+dir+3)%3
+ else side=1-side
  render()
  if(!low)view.animate?.([{opacity:.45,transform:'translateX('+dir*32+'px)'},{opacity:1,transform:'none'}],{duration:310})
 }
@@ -234,8 +235,8 @@ for(const key of ['maker','recipient'])$(key).oninput=e=>{e.target.value=e.targe
 function fadeShirt(){
  const a=view.getBoundingClientRect();if(!a.width)return
  const layer=canvas();layer.width=art.width;layer.height=art.height;layer.getContext('2d').drawImage(art,0,0)
- const z=Math.min(a.width/768,a.height/1024),w=480*z*+$('scale').value/100
- layer.style.cssText='position:fixed;pointer-events:none;z-index:8;inset:auto;left:'+(a.left+a.width/2-4*z-w/2)+'px;top:'+(a.top+a.height/2-37*z-w*285/480)+'px;width:'+w+'px;height:auto'
+ const z=Math.min(a.width/768,a.height/856),w=480*z*+$('scale').value/100
+ layer.style.cssText='position:fixed;pointer-events:none;z-index:8;inset:auto;left:'+(a.left+a.width/2-4*z-w/2)+'px;top:'+(a.top+a.height/2-29*z-w*285/480)+'px;width:'+w+'px;height:auto'
  document.body.append(layer);view.animate([{opacity:0},{opacity:1}],{duration:670})
  layer.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:700}).onfinish=()=>layer.remove()
 }
@@ -270,7 +271,7 @@ $('title').textContent=['Dein J','Farbe','Spuren','Moment'][n]
 $('tag').textContent='0'+(n+1)+' / 04　 ·　 '+(scan?'QR-VORSCHAU':'LOKALER TEST')
 $('desc').textContent=['Berühre die Farben oder zieh am Faden.','Drei Farben, ein Rhythmus.','Die Linien deines Musters.',scan?'Dein persönliches Muster.':'Dein Moment.'][n]
 }
-seek.value=t*1000;$('time').textContent='0:'+String(Math.floor(t*18)).padStart(2,'0')+' / 0:18';dirty=true
+seek.value=t*1000;tint(seek);$('time').textContent='0:'+String(Math.floor(t*18)).padStart(2,'0')+' / 0:18';dirty=true
 }
 const stages=[0,.375,.645,1];
 const parts=[[0,0,1440,1710],[160,220,275,275],[900,370,340,395],[295,1110,755,389]];let mats=[],last=0,elapsed=0,painted=-100;

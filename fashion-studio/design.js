@@ -24,10 +24,30 @@ export function artwork(c,s,photo){
  }
  g.restore()
 }
+let silhouette
+function matte(base){
+ if(silhouette)return silhouette
+ const c=document.createElement('canvas');c.width=1536;c.height=1024
+ const g=c.getContext('2d');g.drawImage(base,0,0,c.width,c.height)
+ const im=g.getImageData(0,0,c.width,c.height),d=im.data
+ const queue=new Int32Array(d.length/4);let end=0
+ function visit(i){
+ if(i<0||i>=queue.length||!d[i*4+3])return
+ const j=i*4
+ if(d[j]+d[j+1]+d[j+2]>584)return
+ d[j+3]=0;queue[end++]=i
+ }
+ for(let i=0;i<1536;i++){visit(i);visit(i+1536*1023)}
+ for(let i=0;i<1024;i++){visit(i*1536);visit(i*1536+767);visit(i*1536+1535)}
+ for(let k=0;k<end;k++){let i=queue[k];visit(i-1);visit(i+1);visit(i-1536);visit(i+1536)}
+ for(let y=120;y<912;y++)for(const start of [0,768]){let l=start,r=start+767;const alpha=x=>(y*1536+x)*4+3;while(l<r&&!d[alpha(l)])l++;while(r>l&&!d[alpha(r)])r--;for(let x=l;x<=r;x++)d[alpha(x)]=255}
+ g.putImageData(im,0,0);silhouette=c;return c
+}
 export function shirt(c,base,art,q,fabric,size,maker="",recipient=""){
- let g=c.getContext('2d');g.drawImage(base,0,0,1536,1024)
+ let g=c.getContext('2d');g.clearRect(0,0,1536,1024);g.drawImage(matte(base),0,0)
  if(fabric){g.save();g.globalCompositeOperation=fabric===1?'screen':'multiply';g.fillStyle=fabric===1?'#898f99':'#ffcfda'
  for(let x of [0,768]){g.save();g.translate(x,0);g.fill(new Path2D('M300 95 Q385 120 460 95 L585 151 L764 426 L639 522 L659 913 L105 913 L124 523 L5 426 L181 156 Z'));g.restore()}g.restore()}
+ g.save();g.globalCompositeOperation='destination-in';g.drawImage(matte(base),0,0);g.restore()
  const badge=document.createElement('canvas');badge.width=250;badge.height=46
  const b=badge.getContext('2d');b.fillStyle='#111';b.font='900 39px Archivo, sans-serif';b.textAlign='center';b.fillText('JAY SPACE',125,37,249)
  b.globalCompositeOperation='source-atop';b.drawImage(art,390,1305,615,140,0,0,250,46)

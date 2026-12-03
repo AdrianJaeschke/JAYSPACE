@@ -11,10 +11,10 @@ main:after{content:"";position:absolute;inset:0;pointer-events:none;background:l
 header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
-<div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.png" alt=""><header><b>JAY SPACE</b><button id="studio">Shirt gestalten ↗</button></header><section><small id="tag">01 / 04　 ·　 THOUGHTS TO WEAR</small><h1 id="title">Moment</h1><p id="desc">Zieh am Faden und entdecke die Erinnerung hinter dem Shirt.</p></section><footer><button id="go">▶ Reise starten</button><input id="seek" type="range" aria-label="Durch die Erinnerung reisen" min="0" max="1000" value="0"><span id="time">0:00 / 0:18</span><button id="motion">Bewegung reduzieren</button></footer></main>
-<link rel="stylesheet" href="studio.css?v=9">
+<div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.png" alt=""><header><b>JAY SPACE</b><button id="studio">Shirt gestalten ↗</button></header><section><small id="tag">01 / 04　 ·　 THOUGHTS TO WEAR</small><h1 id="title">Moment</h1><p id="desc">Zieh am Faden und entdecke die Erinnerung hinter dem Shirt.</p></section><footer><button id="go">▶ Reise starten</button><label class="wordRange"><span>Erinnerung</span><input id="seek" type="range" aria-label="Durch die Erinnerung reisen" min="0" max="1000" value="0"></label><span id="time">0:00 / 0:18</span><button id="motion">Bewegung reduzieren</button></footer></main>
+<link rel="stylesheet" href="studio.css?v=10">
 <div id="edit" hidden><nav><b>JAY SPACE</b></nav>
-<div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas><div id="views"><button>Vorne</button><button>Hinten</button><button>Beide</button></div></div>
+<div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
 <div class="page"><small>THOUGHTS TO WEAR</small><h2 id="question">Was bleibt?</h2>
 <label id="imageBtn"><span id="pick">Foto wählen</span> ↗<input type="file" id="file" accept="image/*" aria-label="Foto auswählen"></label>
@@ -27,18 +27,18 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div id="names"><label>Made by <input id="maker" maxlength="16" placeholder="Vorname"></label><label>For <input id="recipient" maxlength="16" placeholder="Vorname"></label></div>
 <p class="hint">Bleibt lokal bis zum Neuladen.</p></div>
 <div class="page" hidden><small>02 / 03</small><h2>Dein Muster</h2>
-<div id="reading" hidden><p id="traits"></p><label>Stimmung <select id="mood" aria-label="Stimmung ändern"></select></label><span id="suggestion"></span></div>
+
 <button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button></div>
 <div class="row" id="inks"><input type="color" aria-label="Erste Farbe"><input type="color" aria-label="Zweite Farbe"><input type="color" aria-label="Dritte Farbe"></div>
 <div class="row" id="editions"><button id="remix">Neues Muster ↻</button><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
-<label>Bewegung <input type="range" id="energy" value="60"></label>
-<label>Dichte <input type="range" id="density" value="48"></label>
-<label id="mixrow">Fotoanteil <input type="range" id="mix" value="38"></label>
-<label id="focusrow">Bildausschnitt <input type="range" id="focus" value="50"></label>
+<label class="wordRange"><span>Bewegung</span><input type="range" id="energy" value="60"></label>
+<label class="wordRange"><span>Dichte</span><input type="range" id="density" value="48"></label>
+<label class="wordRange" id="mixrow"><span>Fotoanteil</span><input type="range" id="mix" value="38"></label>
+<label class="wordRange" id="focusrow"><span>Bildausschnitt</span><input type="range" id="focus" value="50"></label>
 </div>
 <div class="page" hidden><small>03 / 03</small><h2>Dein Shirt</h2>
 <div id="fabric" class="row"><button>Creme</button><button>Weiß</button><button>Rosé</button></div>
-<label>Druckgröße<input type="range" min="70" max="100" id="scale" value="94"></label>
+<label class="wordRange"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
 
 <p class="hint">Das ganze Foto erscheint am Ende der lokalen Animation. Der QR-Code enthält nur das Muster.</p>
 
@@ -46,4 +46,4 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 </div>
 <p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Artwork gestalten →</button></div></article></div>
 <canvas hidden id="mock" width="1536" height="1024"></canvas></div>
-<script type="module" src="./app.js?v=9"></script></html>
+<script type="module" src="./app.js?v=10"></script></html>

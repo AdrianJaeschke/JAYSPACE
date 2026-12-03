@@ -109,3 +109,23 @@ h1.caption{font-size:clamp(25px,3.85vw,76px);max-width:40vw;letter-spacing:-.055
 #edit[data-page="1"] #work #stage{height:clamp(260px,44dvh,480px)}
 #edit #work #stage{max-height:none}
 }
+#edit[data-page="2"]{background:#000;color:#fff;--ink:#fff;--muted:#bbb;--blue:#fff}
+#edit[data-page="2"] #dock,#edit[data-page="2"] #stage,#edit[data-page="2"] #views{background:#000}
+#edit[data-page="2"] #steps,#edit[data-page="2"] #views button,#edit[data-page="2"] #fabric button{color:#aaa}
+#edit[data-page="2"] #steps .on,#edit[data-page="2"] #views .on,#edit[data-page="2"] #fabric .on{color:white}
+#edit[data-page="2"] #work #stage{height:clamp(305px,61dvh,810px);max-height:none}
+#edit[data-page="2"] #work #view{height:calc(100% - 48px);max-height:none;margin:0 0 42px;width:calc(100% - 54px);border-radius:0}
+#edit label.wordRange,footer .wordRange{position:relative;display:flex;justify-content:center;width:fit-content;margin:0 auto;padding:5px 12px;background:none;backdrop-filter:none;border:none;cursor:ew-resize;--a:#163afa;--b:#ab36ed;--rest:#959599}
+.wordRange span{font:850 clamp(19px,2.6dvh,28px)/1.1 Archivo,Arial;letter-spacing:-.055em;background:linear-gradient(90deg,var(--a),var(--b) var(--level),var(--rest) var(--level));background-clip:text;-webkit-background-clip:text;color:transparent}
+#edit .wordRange input[type=range],footer .wordRange input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+#edit[data-page="2"] .wordRange,footer label.wordRange{--a:#fff;--b:#bbadff;--rest:#666}
+footer label.wordRange{pointer-events:auto;padding:6px 0}
+footer .wordRange span{font-size:17px}
+@media(max-width:700px){footer{gap:6px}footer .wordRange span{font-size:14px}#edit label.wordRange{padding:4px 8px}}
+#edit #dock{grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;row-gap:13px;padding:10px 5% calc(16px + env(safe-area-inset-bottom))}
+#edit #dock #next{grid-column:2;grid-row:1;background:#2145ff;color:white;justify-content:center;border-radius:100px;padding:15px 32px;min-width:min(225px,64vw);font-size:16px;white-space:nowrap}
+#edit #dock #next:hover{background:#1833cb}
+#edit #dock #steps{grid-row:2;grid-column:2}
+#edit #dock #prev{grid-row:1;grid-column:1}
+#edit #work{padding-bottom:calc(115px + env(safe-area-inset-bottom))}
+#edit:not(.loaded)[data-page="0"] #dock{row-gap:0}
