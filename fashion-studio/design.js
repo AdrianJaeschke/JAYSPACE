@@ -24,11 +24,18 @@ export function artwork(c,s,photo){
  }
  g.restore()
 }
-export function shirt(c,base,art,q,fabric,size){
+export function shirt(c,base,art,q,fabric,size,maker="",recipient=""){
  let g=c.getContext('2d');g.drawImage(base,0,0,1536,1024)
  if(fabric){g.save();g.globalCompositeOperation=fabric===1?'screen':'multiply';g.fillStyle=fabric===1?'#898f99':'#ffcfda'
  for(let x of [0,768]){g.save();g.translate(x,0);g.fill(new Path2D('M300 95 Q385 120 460 95 L585 151 L764 426 L639 522 L659 913 L105 913 L124 523 L5 426 L181 156 Z'));g.restore()}g.restore()}
- g.save();g.fillStyle='#090909';g.font='900 27px Archivo, sans-serif';g.translate(384,321);g.scale(1.24,1);g.textAlign='center';g.fillText('JAY SPACE',0,0);g.restore()
+ const badge=document.createElement('canvas');badge.width=250;badge.height=46
+ const b=badge.getContext('2d');b.fillStyle='#111';b.font='900 39px Archivo, sans-serif';b.textAlign='center';b.fillText('JAY SPACE',125,37,249)
+ b.globalCompositeOperation='source-atop';b.drawImage(art,390,1305,615,140,0,0,250,46)
+ g.drawImage(badge,288,285,192,35)
  g.save();g.translate(1148,475);g.scale(size/100,size/100);g.translate(-240,-285);g.drawImage(art,0,0,480,570)
- g.fillStyle='#090909';g.font='900 23px Archivo, sans-serif';g.fillText('JAY',45,277);g.fillText('SPACE',45,299);g.imageSmoothingEnabled=false;g.drawImage(q,137,240,75,75);g.restore()
+ if(maker||recipient){
+ g.fillStyle='#111';g.fillRect(216,249,48,72);g.fillStyle='white';g.textAlign='center'
+ g.font='bold 11px monospace';['MADE BY',maker||'—','FOR',recipient||'—'].forEach((v,i)=>g.fillText(v.toUpperCase(),240,264+i*15,42))
+ }
+ g.fillStyle='#111';g.font='900 16px Archivo, sans-serif';g.textAlign='right';g.fillText('JAY SPACE',247,622,104);g.imageSmoothingEnabled=false;g.drawImage(q,255,580,72,72);g.restore()
 }

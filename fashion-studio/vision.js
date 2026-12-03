@@ -50,5 +50,5 @@ export function analyse(photo,canvas){
  const mood=refs.map((r,i)=>[dist(r,signal),i]).sort((a,b)=>a[0]-b[0])[0][1]
  const line=coherence<.09?'Freie Konturen':direction<23||direction>157?'Horizontale Linien':direction>67&&direction<113?'Vertikale Linien':'Diagonale Linien'
  const description=line+' · '+(detail>.55?'feine Texturen':detail>.27?'wechselnde Dichte':'große Flächen')+' · '+(contrast>.7?'starker':contrast>.4?'mittlerer':'sanfter')+' Kontrast'
- return {seed,palette,description,mood,direction,detail:Math.round(detail*100),contrast:Math.round(contrast*100),light:Math.round(light*100),style:coherence>.23?2:detail>.55?3:light<.4?1:0}
+ return {saturation,seed,palette,description,mood,direction,detail:Math.round(detail*100),contrast:Math.round(contrast*100),light:Math.round(light*100),style:coherence>.23?2:detail>.55?3:light<.4?1:0}
 }
