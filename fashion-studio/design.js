@@ -51,7 +51,7 @@ export function shirt(c,base,art,q,fabric,size,maker="",recipient="",logoShift=5
  const badge=document.createElement('canvas');badge.width=500;badge.height=92
  const b=badge.getContext('2d');b.scale(2,2);front(b,art,logoShift,brightness,true)
  g.drawImage(badge,288,285,192,35)
- g.save();g.translate(1148,475);g.scale(size/100,size/100);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
+ g.save();g.translate(1152,538);g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
 }
 export function front(g,art,shift,brightness,print=false){
  g.save()
@@ -63,12 +63,14 @@ export function front(g,art,shift,brightness,print=false){
 }
 export function back(g,art,q,maker,recipient){
  g.save();g.drawImage(art,0,0,480,570)
- g.fillStyle='#111';g.textAlign='center';g.font='900 78px Archivo, sans-serif'
- g.save();g.translate(198,-45);g.rotate(Math.PI);g.fillText('JAY SPACE',0,27,322);g.restore()
- g.imageSmoothingEnabled=false;g.drawImage(q,371,-81,72,72)
- if(maker||recipient){
- g.translate(391,545);g.rotate(-.32);g.font='bold 15px Archivo, sans-serif'
- g.fillText([maker&&'Made by '+maker,recipient&&'For '+recipient].filter(Boolean).join(' · '),0,0,166)
- }
+ g.fillStyle='#111';g.textAlign='center'
+ // Rotate the lockup as a unit, keeping the QR quiet zone intact.
+ g.save();g.translate(240,-75);g.rotate(Math.PI/2)
+ g.font='900 14px Archivo, sans-serif'
+ g.fillText('JAY SPACE',-29,5,70)
+ g.imageSmoothingEnabled=false;g.drawImage(q,12,-26,52,52);g.restore()
+ const lines=[maker&&'MADE BY '+maker,recipient&&'FOR '+recipient].filter(Boolean)
+ g.font='900 17px Archivo, sans-serif'
+ lines.forEach((line,i)=>g.fillText(line.toUpperCase(),240,588+i*20,420))
  g.restore()
 }
