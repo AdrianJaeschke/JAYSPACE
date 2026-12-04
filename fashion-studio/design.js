@@ -64,8 +64,8 @@ export function front(g,art,shift,brightness,print=false){
 export function back(g,art,q,maker,recipient){
  g.save();g.drawImage(art,0,0,480,570)
  g.fillStyle='#111';g.textAlign='center';g.font='900 78px Archivo, sans-serif'
- g.save();g.translate(228,-45);g.rotate(Math.PI);g.fillText('JAY SPACE',0,27,322);g.restore()
- g.imageSmoothingEnabled=false;g.drawImage(q,397,-81,72,72)
+ g.save();g.translate(198,-45);g.rotate(Math.PI);g.fillText('JAY SPACE',0,27,322);g.restore()
+ g.imageSmoothingEnabled=false;g.drawImage(q,371,-81,72,72)
  if(maker||recipient){
  g.translate(391,545);g.rotate(-.32);g.font='bold 15px Archivo, sans-serif'
  g.fillText([maker&&'Made by '+maker,recipient&&'For '+recipient].filter(Boolean).join(' · '),0,0,166)

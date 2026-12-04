@@ -1,5 +1,5 @@
 import {pattern} from './pattern.js'
-import {suggest,crop} from './moments.js?v=19'
+import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import * as T from './three.module.min.js';
@@ -8,7 +8,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code} from './design.js?v=19'
+import {front,back,artwork,shirt,code} from './design.js?v=20'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -127,7 +127,7 @@ function revealPhoto(image){
 }
 
 function reset(){
- $('logoShift').value=50
+ $('brightness').value=100; $('logoShift').value=50
  $('maker').value=$('recipient').value=''
  if(busy)return
  clean();mediaSeed=1833;style=0;colors=defaults.slice()
@@ -233,7 +233,8 @@ function test(publicMode){
 }
 $('studio').onclick=()=>{
  history.replaceState(null,'',location.pathname)
- scan=false;reset();show(0);openStudio();$('file').value='';$('file').click()
+ scan=false;play(false);journey.hidden=true;edit.hidden=false;show(0);align()
+ $('file').value='';$('file').click()
 }
 $('preview').onclick=()=>test(false);$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):checkout()
 buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
@@ -320,8 +321,11 @@ $('save').onclick=async()=>{
  const state={...settings(),points,lines:captions(),maker:$('maker').value,recipient:$('recipient').value,scale:+$('scale').value,shift:+$('logoShift').value,brightness:+$('brightness').value}
  const key=JSON.stringify(state)
  if(key!==savedKey||photo!==savedPhoto){
- let image=photo.toDataURL('image/jpeg',.9)
- if(image.length>2500000)image=photo.toDataURL('image/jpeg',.68)
+ let image
+ for(const quality of [.9,.73,.56,.4]){
+ image=photo.toDataURL('image/jpeg',quality)
+ if(image.length<2500000)break
+ }
  savedLink=await saveTrip({...state,image});savedKey=key;savedPhoto=photo
  }
  code(q,savedLink);drawShirt()
@@ -347,7 +351,7 @@ async function receive(){
  try{
  const s=await loadTrip(location.hash)
  const im=new Image();im.src=s.image;await im.decode()
- photo=pic=im;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;style=s.style
+ photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
  moments.forEach((row,i)=>row.querySelector('input').value=s.lines[i])
@@ -504,13 +508,13 @@ r.render(scene,cam)
 }
 rippleUI()
 function align(){edit.style.setProperty('--nav-height',edit.querySelector('nav').getBoundingClientRect().height+'px')}
-init();align();window.addEventListener('resize',align)
+init();align();window.addEventListener('resize',align);document.fonts.ready?.then(align)
 const splash=$('splash')
 if(low||scan||!portal(splash,false,true))splash.remove()
 function frame(ts){
 cycle(ts);
 let dt=Math.min(80,ts-last)/1000;last=ts;
-if(!document.hidden&&!journey.hidden){
+if(!document.hidden&&!journey.hidden&&!$('intro').open){
 if(run){t=Math.min(1,t+dt/18);if(t===1)play(false);update()}
 if(low)shared.age.value=10;else if(r){
 shared.age.value+=dt;

@@ -19,7 +19,7 @@ export function suggest(img,sample){
 }
 export function crop(img,point,i,progress=.5){
  const {width:w,height:h}=img
- const side=Math.max(1,Math.round(Math.min(w,h)*(point[2]||[.48,.56,.68][i])*(1.06-.12*progress)))
+ const side=Math.min(w,h,Math.max(1,Math.round(Math.min(w,h)*(point[2]||[.48,.56,.68][i])*(1.06-.12*progress))))
  const xy=(p,n)=>Math.max(0,Math.min(n-side,Math.round(p*n-side/2)))
  return [xy(point[0],w),xy(point[1],h),side,side]
 }
