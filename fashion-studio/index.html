@@ -34,7 +34,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
 <div class="page"><small>MEMORIES TO WEAR</small><h2 id="question">Erstell dein eigenes T-Shirt und lade einen schönen Moment hoch.</h2>
-<label id="imageBtn"><span id="pick">Foto wählen</span><input type="file" id="file" accept="image/*" aria-label="Foto auswählen"></label>
+<div id="welcomeActions"><label id="imageBtn"><span id="pick">Foto wählen</span><input type="file" id="file" accept="image/*" aria-label="Foto auswählen"></label><button id="visit">Besuche die Galerie</button></div>
 <button id="reset">Zurücksetzen</button>
 <p id="media" aria-live="polite"></p>
 <div id="moments" hidden>
@@ -67,4 +67,18 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <dialog id="cropDialog"><form method="dialog"><canvas width="720" height="720"></canvas><input type="range" min="100" max="1000" aria-label="Zoom"><div><button value="cancel">Abbrechen</button><button value="ok">Übernehmen</button></div></form></dialog>
 <dialog id="vault"><button id="dismissVault" aria-label="Schließen">×</button><h2>Meine Designs</h2><p>Privater Zugang auf diesem Gerät. Sichere den Zugang für andere Geräte und behalte ihn für dich.</p><div class="vaultTools"><button id="backup">Zugang kopieren</button><button id="importTrip">Design per Link hinzufügen</button></div><p id="vaultStatus" role="status"></p><div id="entries"></div></dialog><dialog id="checkout"><button id="closeOrder" aria-label="Zurück">←</button><h2>Druckdaten</h2><p id="info">Foto, Texte und Einstellungen werden verschlüsselt gespeichert. Alle mit dem QR-Code oder Link können deine Erinnerung ansehen.</p><button id="save">Speichern &amp; QR-Code erstellen</button><div id="downloads" hidden><button id="collection">Meine Designs</button><a id="frontFile" download="JAY-SPACE-Front.png">Vorderseite ↓</a><a id="backFile" download="JAY-SPACE-Back.png">Rückseite ↓</a><a id="trip" target="_blank" rel="noopener">Erinnerung öffnen ↗</a></div></dialog>
 <dialog id="intro"><b>JAY SPACE</b><h2 id="dedication">Deine Erinnerung</h2><button id="reveal">Reveal</button></dialog>
-<script type="module" src="./app.js?v=33"></script></html>
+<link rel="stylesheet" href="/gallery.css">
+<dialog id="galleryRoom" aria-label="Begehbare Galerie">
+<canvas id="hall" tabindex="0" aria-label="Galerie – mit WASD gehen, Pfeiltasten drehen, E zum Ansehen"></canvas>
+<div class="hallTop"><b>JAY SPACE</b><button id="leave">Zurück zum Studio ×</button></div>
+<div class="hallHelp">WASD · Pfeiltasten · Ziehen zum Gehen und Drehen</div>
+<div class="hallBottom">
+<div class="pad"><button data-move="arrowleft" aria-label="Links drehen">↶</button><button data-move="arrowright" aria-label="Rechts drehen">↷</button></div>
+<button id="inspect" disabled>Ansehen</button>
+<div class="pad"><button data-move="s" aria-label="Rückwärts">↓</button><button data-move="w" aria-label="Vorwärts">↑</button></div></div>
+<div id="roomStatus">Galerie wird aufgebaut …</div>
+<div id="piece" hidden><button id="backRoom">← Zurück in die Galerie</button><h2 id="pieceTitle"></h2>
+<div class="triptych"><figure><div id="photoSlot"></div><figcaption>FOTO</figcaption></figure><figure><div id="artSlot"></div><figcaption>ARTWORK</figcaption></figure><figure><div id="teeSlot"></div><figcaption>SHIRT</figcaption></figure></div>
+<button id="piecePrev" aria-label="Vorheriges Motiv">←</button><button id="pieceNext" aria-label="Nächstes Motiv">→</button><a id="credit" target="_blank" rel="noopener">Originalfoto auf Unsplash ↗</a></div>
+</dialog>
+<script type="module" src="./app.js?v=36"></script></html>

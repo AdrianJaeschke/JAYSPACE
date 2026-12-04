@@ -1,3 +1,5 @@
+import {exhibits,load,printSample} from './exhibits.js'
+import {gallery} from './gallery.js'
 import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=33'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
@@ -80,7 +82,7 @@ const looks=[
  ['#710d2c','#fb663c','#671daa'],['#031952','#61bdf6','#fc446e']
 ]
 let look=0,previous=0,bounce
-function available(){return !edit.hidden&&page===0&&!photo&&!audio&&!scan&&!busy&&!document.hidden}
+function available(){return !$('galleryRoom').open&&!edit.hidden&&page===0&&!photo&&!audio&&!scan&&!busy&&!document.hidden}
 function sample(index){
  const palette=looks[index]
  colors=palette.slice();style=[0,2,1,3,0,1,3,2][index]
@@ -183,7 +185,8 @@ $('brightness').oninput=$('logoShift').oninput=()=>{
 }
 function drawDesign(publicMode){
  const s=settings();
- artwork(art,s,publicMode?null:photo)
+ if(!photo&&!scan&&!publicMode&&page===0)printSample(art,exhibits[look])
+ else artwork(art,s,publicMode?null:photo)
  let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
  link=location.origin+location.pathname+'#j='+token;code(q,link)
@@ -538,7 +541,9 @@ r.render(scene,cam)
 }
 rippleUI()
 function align(){edit.style.setProperty('--nav-height',edit.querySelector('nav').getBoundingClientRect().height+'px')}
-init();setupVault();align();window.addEventListener('resize',align);document.fonts.ready?.then(align)
+init();gallery(blank)
+if(!scan)exhibits.forEach((item,i)=>load(item).then(()=>{if(i===look&&available()&&item.photo)render()}))
+setupVault();align();window.addEventListener('resize',align);document.fonts.ready?.then(align)
 const splash=$('splash')
 if(low||scan||!portal(splash,false,true))splash.remove()
 function frame(ts){
