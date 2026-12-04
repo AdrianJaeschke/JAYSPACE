@@ -45,15 +45,23 @@ function matte(base){
 }
 // Keep the top wordmark clear of the collar at larger print sizes.
 export function backCenter(size){return Math.max(484-570*.15*size*.0091,158+321*size*.0091)}
-export function shirt(c,base,art,q,fabric,size,maker="",recipient="",logoShift=50,brightness=100){
- let g=c.getContext('2d');g.clearRect(0,0,1536,1024);g.drawImage(matte(base),0,0)
- if(fabric){g.save();g.globalCompositeOperation=fabric===1?'screen':'multiply';g.fillStyle=fabric===1?'#898f99':'#ffcfda'
- for(let x of [0,768]){g.save();g.translate(x,0);g.fill(new Path2D('M300 95 Q385 120 460 95 L585 151 L764 426 L639 522 L659 913 L105 913 L124 523 L5 426 L181 156 Z'));g.restore()}g.restore()}
- g.save();g.globalCompositeOperation='destination-in';g.drawImage(matte(base),0,0);g.restore()
- const badge=document.createElement('canvas');badge.width=500;badge.height=92
- const b=badge.getContext('2d');b.scale(2,2);front(b,art,logoShift,brightness,true)
- g.drawImage(badge,288,285,192,35)
- g.save();g.translate(1152,backCenter(size));g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
+let badge
+export function shirt(c,base,art,q,side,size,maker="",recipient="",logoShift=50,brightness=100){
+ const g=c.getContext('2d')
+ g.clearRect(0,0,768,856)
+ const x=side?768:0
+ try{g.drawImage(matte(base),x,76,768,856,0,0,768,856)}
+ catch{g.drawImage(base,x,76,768,856,0,0,768,856)}
+ if(side){
+  g.save()
+  g.translate(384,backCenter(size)-76);g.scale(size*.0091,size*.0091);g.translate(-240,-285)
+  back(g,art,q,maker,recipient);g.restore()
+ }else{
+  if(!badge){badge=document.createElement('canvas');badge.width=500;badge.height=92}
+  const b=badge.getContext('2d');b.clearRect(0,0,500,92);b.save();b.scale(2,2)
+  front(b,art,logoShift,brightness,true);b.restore()
+  g.drawImage(badge,288,209,192,35)
+ }
 }
 export function front(g,art,shift,brightness,print=false){
  g.save()

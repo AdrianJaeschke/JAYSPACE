@@ -3,12 +3,12 @@ import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import * as T from './three.module.min.js';
-const $=id=>document.getElementById(id),mock=$('mock'),ctx=mock.getContext('2d'),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
+const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
 let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: reduce)').matches,r,scene,cam,path,tex=[],planes=[],colors=['#173cf4','#ffac0b','#f01379'],dirty=true;
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {backCenter,front,back,artwork,shirt,code} from './design.js?v=27'
+import {backCenter,front,back,artwork,shirt,code} from './design.js?v=30'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -43,7 +43,8 @@ $('redo').onclick=()=>restore(position+1)
 function settings(){return {profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value}}
 function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
-function show(n){bounce?.cancel();if(busy&&n)return;const fade=page===1&&n===2;if(fade)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();if(fade&&!low)fadeShirt()}
+function show(n){bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();}
+buttons('steps',n=>{if(!busy&&(photo||!n))show(n)})
 const moments=[...document.querySelectorAll('.moment')]
 let points=[],selected=0
 function captions(){return moments.map(el=>el.querySelector('input').value.trim())}
@@ -143,6 +144,7 @@ function tint(input){
 function render(){
  $('lightRow').hidden=$('logoRow').hidden=side!==0
  $('sizeRow').hidden=side!==1
+ ;[...$('steps').children].forEach((el,i)=>el.disabled=i!==0&&!photo)
  ranges.forEach(tint)
 
  edit.classList.toggle('loaded',!!photo)
@@ -160,29 +162,28 @@ function render(){
  $('pick').textContent=photo?'Foto wechseln':'Foto wählen'
  if(page===0&&photo){view.style.aspectRatio=photo.width+'/'+photo.height;view.width=photo.width;view.height=photo.height;view.getContext('2d').drawImage(photo,0,0);return}
  view.style.aspectRatio="";drawDesign(false)
- view.width=page===2?768:960;view.height=page===2?856:1140
- let a=view.getContext('2d');a.clearRect(0,0,view.width,view.height)
- if(page===2)a.drawImage(mock,side===1?768:0,76,view.width,856,0,0,view.width,856)
- else a.drawImage(art,0,0,960,1140)
+ if(page===2){drawShirt();return}
+ view.width=960;view.height=1140
+ view.getContext('2d').clearRect(0,0,960,1140);view.getContext('2d').drawImage(art,0,0,960,1140)
 }
 function drawShirt(){
- shirt(mock,blank,art,q,fabric,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value,+$('brightness').value)
+ if(page!==2)return
+ if(view.width!==768)view.width=768
+ if(view.height!==856)view.height=856
+ shirt(view,blank,art,q,side,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value,+$('brightness').value)
 }
 $('brightness').oninput=$('logoShift').oninput=()=>{
  tint($('brightness'))
  tint($('logoShift'))
  if(page!==2||side!==0)return
  drawShirt()
- const g=view.getContext('2d')
- g.clearRect(0,0,view.width,view.height)
- g.drawImage(mock,0,76,768,856,0,0,768,856)
 }
 function drawDesign(publicMode){
  const s=settings();
  artwork(art,s,publicMode?null:photo)
  let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
- link=location.origin+location.pathname+'#j='+token;code(q,link);drawShirt()
+ link=location.origin+location.pathname+'#j='+token;code(q,link)
  pic=publicMode?null:photo
  base.dataset.key='';dirty=true;for(let x of tex)x.needsUpdate=true
 }
@@ -298,14 +299,6 @@ $('stage').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
 $('stage').addEventListener('pointerup',e=>{if(!down)return;let dx=e.clientX-down[0];if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(e.clientY-down[1]))move(dx<0?1:-1);down=null})
 $('accent').onclick=()=>{colors[2]=accent;render()}
 for(const key of ['maker','recipient'])$(key).oninput=e=>{e.target.value=e.target.value.replace(/[^\p{L}\p{M}’'-]/gu,'')}
-function fadeShirt(){
- const a=view.getBoundingClientRect();if(!a.width)return
- const layer=canvas();layer.width=art.width;layer.height=art.height;layer.getContext('2d').drawImage(art,0,0)
- const z=Math.min(a.width/768,a.height/856),w=480*z*.91*+$('scale').value/100
- layer.style.cssText='position:fixed;pointer-events:none;z-index:8;inset:auto;left:'+(a.left+a.width/2-w/2)+'px;top:'+(a.top+a.height/2+(backCenter(+$('scale').value)-504)*z-w*285/480)+'px;width:'+w+'px;height:auto'
- document.body.append(layer);view.animate([{opacity:0},{opacity:1}],{duration:670})
- layer.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:700}).onfinish=()=>layer.remove()
-}
 let savedKey='',savedLink=''
 function checkout(){
  $('downloads').hidden=true;$('save').hidden=false
