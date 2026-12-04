@@ -59,8 +59,15 @@ export function front(g,art,shift,brightness,print=false){
  g.save()
  if(!print){g.translate(288,285);g.scale(192/250,35/46)}
  g.fillStyle='#111';g.font='900 39px Archivo, sans-serif';g.textAlign='center';g.fillText('JAY SPACE',125,37,249)
- g.globalCompositeOperation='source-atop';g.filter='brightness('+brightness+'%)'
+ g.globalCompositeOperation='source-atop'
  g.drawImage(art,(150+4.8*shift)*art.width/1440,1305*art.width/1440,615*art.width/1440,140*art.width/1440,0,0,250,46)
+ // Tint only the ink, including dark details, without relying on canvas filters.
+ const level=Math.max(-1,Math.min(1,(brightness-100)/60))
+ if(level){
+  g.fillStyle=level<0?'#000':'#fff'
+  g.globalAlpha=.78*Math.abs(level)
+  g.fillRect(0,0,250,46)
+ }
  g.restore()
 }
 export function back(g,art,q,maker,recipient){
