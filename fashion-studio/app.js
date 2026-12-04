@@ -8,7 +8,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code} from './design.js?v=21'
+import {front,back,artwork,shirt,code} from './design.js?v=22'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -195,7 +195,7 @@ function portal(el,reverse=false,intro=false){
  if(low||!a.width||!a.height||!el.animate)return false
  const shirt=page===2,z=shirt?Math.min(a.width/768,a.height/856):Math.min(a.width/480,a.height/570)
  const scale=shirt?z*.91*Number($('scale').value)/100:z
- const x=a.left+a.width/2,y=a.top+a.height/2+(shirt?34*z:0)
+ const x=a.left+a.width/2,y=a.top+a.height/2+(shirt?-20*z:0)
  const m=canvas();m.width=480;m.height=570;artwork(m,settings(),null)
  const frame=(k,offset)=>({offset,maskSize:'100% 100%, '+480*k+'px '+570*k+'px',maskPosition:'0 0, '+(x+113*scale-353*k)+'px '+(y-55*scale-230*k)+'px'})
  const end=Math.hypot(innerWidth,innerHeight)/48
@@ -303,7 +303,7 @@ function fadeShirt(){
  const a=view.getBoundingClientRect();if(!a.width)return
  const layer=canvas();layer.width=art.width;layer.height=art.height;layer.getContext('2d').drawImage(art,0,0)
  const z=Math.min(a.width/768,a.height/856),w=480*z*.91*+$('scale').value/100
- layer.style.cssText='position:fixed;pointer-events:none;z-index:8;inset:auto;left:'+(a.left+a.width/2-w/2)+'px;top:'+(a.top+a.height/2+34*z-w*285/480)+'px;width:'+w+'px;height:auto'
+ layer.style.cssText='position:fixed;pointer-events:none;z-index:8;inset:auto;left:'+(a.left+a.width/2-w/2)+'px;top:'+(a.top+a.height/2-20*z-w*285/480)+'px;width:'+w+'px;height:auto'
  document.body.append(layer);view.animate([{opacity:0},{opacity:1}],{duration:670})
  layer.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:700}).onfinish=()=>layer.remove()
 }
@@ -333,9 +333,9 @@ $('save').onclick=async()=>{
  for(const isBack of [false,true]){
  const c=canvas(),a=$(isBack?'backFile':'frontFile')
  const width=isBack?state.scale*.3:12,k=width*300/2.54/(isBack?480:250)
- c.width=Math.round(width*300/2.54);c.height=Math.ceil((isBack?768:46)*k)
+ c.width=Math.round(width*300/2.54);c.height=Math.ceil((isBack?624:46)*k)
  const g=c.getContext('2d');g.scale(k,k)
- if(isBack){g.translate(0,148);back(g,high,q,state.maker,state.recipient)}
+ if(isBack){g.translate(0,4);back(g,high,q,state.maker,state.recipient)}
  else front(g,high,state.shift,state.brightness,true)
  if(a.href)URL.revokeObjectURL(a.href)
  a.href=URL.createObjectURL(await png300(c));c.width=1

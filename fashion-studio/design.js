@@ -51,7 +51,7 @@ export function shirt(c,base,art,q,fabric,size,maker="",recipient="",logoShift=5
  const badge=document.createElement('canvas');badge.width=500;badge.height=92
  const b=badge.getContext('2d');b.scale(2,2);front(b,art,logoShift,brightness,true)
  g.drawImage(badge,288,285,192,35)
- g.save();g.translate(1152,538);g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
+ g.save();g.translate(1152,484);g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
 }
 export function front(g,art,shift,brightness,print=false){
  g.save()
@@ -64,11 +64,16 @@ export function front(g,art,shift,brightness,print=false){
 export function back(g,art,q,maker,recipient){
  g.save();g.drawImage(art,0,0,480,570)
  g.fillStyle='#111';g.textAlign='center'
- // Rotate the lockup as a unit, keeping the QR quiet zone intact.
- g.save();g.translate(240,-75);g.rotate(Math.PI/2)
- g.font='900 14px Archivo, sans-serif'
- g.fillText('JAY SPACE',-29,5,70)
- g.imageSmoothingEnabled=false;g.drawImage(q,12,-26,52,52);g.restore()
+ // Match the real ink height to the QR modules, excluding the four-module margin.
+ g.save();g.translate(240,285);g.rotate(Math.PI/2)
+ const qrSize=48,cap=qrSize*(q.width-80)/q.width
+ g.font='900 100px Archivo, sans-serif'
+ const m=g.measureText('JAY SPACE'),h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
+ const scale=cap/h,w=m.width*scale,gap=4,start=-(w+gap+cap)/2
+ g.fillStyle='white';g.fillRect(start-5,-24,w+gap+cap+10,48)
+ g.save();g.translate(start+w/2,0);g.scale(scale,scale);g.fillStyle='#111'
+ g.fillText('JAY SPACE',0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);g.restore()
+ g.imageSmoothingEnabled=false;g.drawImage(q,start+w+gap-(qrSize-cap)/2,-24,qrSize,qrSize);g.restore()
  const lines=[maker&&'MADE BY '+maker,recipient&&'FOR '+recipient].filter(Boolean)
  g.font='900 17px Archivo, sans-serif'
  lines.forEach((line,i)=>g.fillText(line.toUpperCase(),240,588+i*20,420))
