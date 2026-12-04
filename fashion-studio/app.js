@@ -8,7 +8,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {backCenter,front,back,artwork,shirt,code} from './design.js?v=26'
+import {backCenter,front,back,artwork,shirt,code} from './design.js?v=27'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -158,7 +158,6 @@ function render(){
  mark('styles',style);mark('fabric',fabric);inks.forEach((v,i)=>v.value=colors[i])
  seed=(mediaSeed^hash('')^remixes)>>>0
  $('pick').textContent=photo?'Foto wechseln':'Foto wählen'
- $('question').textContent=photo?'Dein Foto':audio?'Dein Klang':'Was bleibt?'
  if(page===0&&photo){view.style.aspectRatio=photo.width+'/'+photo.height;view.width=photo.width;view.height=photo.height;view.getContext('2d').drawImage(photo,0,0);return}
  view.style.aspectRatio="";drawDesign(false)
  view.width=page===2?768:960;view.height=page===2?856:1140
