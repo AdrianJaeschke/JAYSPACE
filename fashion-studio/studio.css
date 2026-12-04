@@ -183,7 +183,7 @@ main section.final{top:max(140px,22dvh)}
 @media(prefers-reduced-motion:reduce){#intro h2,#intro #reveal{animation:none}}
 #edit[data-page="0"]:not(.loaded) #work #stage,#edit[data-page="1"] #work #stage{margin-top:max(0px,calc(50dvh - var(--nav-height,100px) - clamp(178.75px,34.45dvh,474.5px)))}
 @media(max-width:800px){#edit[data-page="1"] #work #stage{margin-top:max(0px,calc(50dvh - var(--nav-height,90px) - clamp(169px,28.6dvh,312px)))}}
-#edit:not(.loaded)[data-page="0"] #question{display:block;font:550 clamp(15px,1.85dvh,19px)/1.24 Archivo,Arial,sans-serif;letter-spacing:-.025em;font-variation-settings:normal;text-align:center;text-wrap:balance;max-width:34ch;margin:4px auto 10px}
+#edit:not(.loaded)[data-page="0"] #question{display:block;opacity:.5;font:550 clamp(15px,1.85dvh,19px)/1.24 Archivo,Arial,sans-serif;letter-spacing:-.025em;font-variation-settings:normal;text-align:center;text-wrap:balance;max-width:34ch;margin:4px auto 10px}
 main header .journeyActions{position:fixed;top:auto;right:auto;bottom:calc(clamp(16px,4dvh,44px) + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:10px;white-space:nowrap}
 main .journeyActions #studio,#intro #reveal{display:inline-flex;align-items:center;justify-content:center;background:white;color:#111;border:0;border-radius:50px;font-size:clamp(13px,2vw,16px);font-weight:750;padding:14px clamp(14px,4vw,26px);min-height:46px;backdrop-filter:none}
 main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
