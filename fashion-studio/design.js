@@ -43,6 +43,8 @@ function matte(base){
  for(let y=120;y<912;y++)for(const start of [0,768]){let l=start,r=start+767;const alpha=x=>(y*1536+x)*4+3;while(l<r&&!d[alpha(l)])l++;while(r>l&&!d[alpha(r)])r--;for(let x=l;x<=r;x++)d[alpha(x)]=255}
  g.putImageData(im,0,0);silhouette=c;return c
 }
+// Keep the top wordmark clear of the collar at larger print sizes.
+export function backCenter(size){return Math.max(484-570*.15*size*.0091,158+321*size*.0091)}
 export function shirt(c,base,art,q,fabric,size,maker="",recipient="",logoShift=50,brightness=100){
  let g=c.getContext('2d');g.clearRect(0,0,1536,1024);g.drawImage(matte(base),0,0)
  if(fabric){g.save();g.globalCompositeOperation=fabric===1?'screen':'multiply';g.fillStyle=fabric===1?'#898f99':'#ffcfda'
@@ -51,7 +53,7 @@ export function shirt(c,base,art,q,fabric,size,maker="",recipient="",logoShift=5
  const badge=document.createElement('canvas');badge.width=500;badge.height=92
  const b=badge.getContext('2d');b.scale(2,2);front(b,art,logoShift,brightness,true)
  g.drawImage(badge,288,285,192,35)
- g.save();g.translate(1152,484-570*.15*size*.0091);g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
+ g.save();g.translate(1152,backCenter(size));g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
 }
 export function front(g,art,shift,brightness,print=false){
  g.save()
@@ -64,18 +66,15 @@ export function front(g,art,shift,brightness,print=false){
 export function back(g,art,q,maker,recipient){
  g.save();g.drawImage(art,0,0,480,570)
  g.fillStyle='#111';g.textAlign='center'
- // Match the real ink height to the QR modules, excluding the four-module margin.
- g.save();g.translate(240,285);g.rotate(Math.PI/2)
- const qrSize=48,cap=qrSize*(q.width-80)/q.width
+ const cap=24*(q.width-80)/q.width
  g.font='900 100px Archivo, sans-serif'
- const m=g.measureText('JAY SPACE'),h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
- const scale=cap/h,w=m.width*scale,gap=4,start=-(w+gap+cap)/2
- g.fillStyle='white';g.fillRect(start-5,-24,w+gap+cap+10,48)
- g.save();g.translate(start+w/2,0);g.scale(scale,scale);g.fillStyle='#111'
- g.fillText('JAY SPACE',0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);g.restore()
- g.imageSmoothingEnabled=false;g.drawImage(q,start+w+gap-(qrSize-cap)/2,-24,qrSize,qrSize);g.restore()
+ const m=g.measureText('JAY SPACE'),scale=cap/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)
+ g.save();g.translate(240,-12);g.scale(scale,scale)
+ g.fillText('JAY SPACE',0,-m.actualBoundingBoxDescent);g.restore()
  const lines=[maker&&'MADE BY '+maker,recipient&&'FOR '+recipient].filter(Boolean)
  g.font='900 17px Archivo, sans-serif'
  lines.forEach((line,i)=>g.fillText(line.toUpperCase(),240,588+i*20,420))
+ g.imageSmoothingEnabled=false
+ g.drawImage(q,216,579+20*lines.length,48,48)
  g.restore()
 }
