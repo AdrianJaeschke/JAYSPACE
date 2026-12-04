@@ -5,13 +5,13 @@ export function code(c,url){
  let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black'
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(m.get(i,j))g.fillRect((j+4)*10,(i+4)*10,10,10)
 }
-export function artwork(c,s,photo){
+export function artwork(c,s,photo,full=false){
  const g=c.getContext('2d'),k=c.width/480;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,480,570)
  const j=new Path2D('M178 107C119 9 316 -11 413 30C489 62 438 127 445 209C470 409 407 568 206 560C60 556 -36 423 58 336C99 296 163 297 187 357C226 437 296 340 268 209C258 144 223 168 178 107Z')
  for(let [x,y,d] of [[99,118,51],[179,191,30],[112,218,24]]){j.moveTo(x+d,y);j.arc(x,y,d,0,Math.PI*2)}
- g.save();g.clip(j);let {palette,seed,style,energy,density}=s,amp=energy*.48,step=27-density*.21,phase=seed%137*.37
+ g.save();if(!full)g.clip(j);let {palette,seed,style,energy,density}=s,amp=energy*.48,step=27-density*.21,phase=seed%137*.37
  g.fillStyle=palette[0];g.fillRect(0,0,480,570)
- if(photo&&(!s.profile||s.mix>0)){g.globalAlpha=s.profile?Math.min(1,s.mix/85):1;let z=Math.max(480/photo.width,570/photo.height),w=photo.width*z,h=photo.height*z;g.drawImage(photo,(480-w)*s.focus/100,(570-h)*s.focus/100,w,h);g.globalAlpha=1}
+ if(photo&&(!s.profile||s.mix>0)){g.globalAlpha=s.profile?Math.min(1,s.mix/85):1;let z=Math.max(480/photo.width,570/photo.height)*(s.zoom||1),w=photo.width*z,h=photo.height*z;g.drawImage(photo,(480-w)*(s.px??s.focus/100),(570-h)*(s.py??s.focus/100),w,h);g.globalAlpha=1}
  if(s.profile){pattern(g,s,photo);g.restore();return}
  for(let i=-15;i<120;i++){
  let v=i*step;if(v>760)break

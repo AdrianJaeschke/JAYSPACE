@@ -1,3 +1,5 @@
+import {bounds,bindGestures,flight,stopFlight} from './motion.js'
+import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
@@ -8,7 +10,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {backCenter,front,back,artwork,shirt,code} from './design.js?v=30'
+import {backCenter,front,back,artwork,shirt,code} from './design.js?v=32'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -31,19 +33,20 @@ function interpret(){
  mediaSeed=reading.seed;colors=reading.palette.slice();style=reading.style
  setMood(reading.mood)
 }
-function capture(){return {style,remixes,profile:profile?.slice(),colors:colors.slice(),values:['energy','density','mix','focus'].map(k=>$(k).value)}}
+let placement={zoom:1.12,px:.5,py:.5}
+function capture(){return {placement:{...placement},style,remixes,profile:profile?.slice(),colors:colors.slice(),values:['energy','density','mix','focus'].map(k=>$(k).value)}}
 function restore(i){
  if(i<0||i>=editions.length)return
  editions[position]=capture();position=i
- let v=editions[i];style=v.style;remixes=v.remixes;colors=v.colors.slice();profile=v.profile?.slice()
+ let v=editions[i];placement={...v.placement};style=v.style;remixes=v.remixes;colors=v.colors.slice();profile=v.profile?.slice()
  ;['energy','density','mix','focus'].forEach((k,j)=>$(k).value=v.values[j]);render()
 }
 $('undo').onclick=()=>restore(position-1)
 $('redo').onclick=()=>restore(position+1)
-function settings(){return {profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value}}
+function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value}}
 function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
-function show(n){bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();}
+function show(n){stopFlight();const fly=page===0&&n===1&&photo&&!low;bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();if(fly)flight(view,art,photo,settings())}
 buttons('steps',n=>{if(!busy&&(photo||!n))show(n)})
 const moments=[...document.querySelectorAll('.moment')]
 let points=[],selected=0
@@ -105,7 +108,7 @@ function revealPhoto(image){
  if(!g)return
  const mask=canvas();mask.width=960;mask.height=1140
  artwork(mask,settings(),null)
- const scale=Math.min(rect.width/480,rect.height/570)
+ const {scale}=bounds(view)
  const cx=rect.left+rect.width/2+113*scale,cy=rect.top+rect.height/2-55*scale
  const cover=Math.max(w/image.width,h/image.height),iw=image.width*cover,ih=image.height*cover
  const finish=()=>overlay.remove()
@@ -193,15 +196,13 @@ let transition
 function portal(el,reverse=false,intro=false){
  const a=view.getBoundingClientRect()
  if(low||!a.width||!a.height||!el.animate)return false
- const shirt=page===2,z=shirt?Math.min(a.width/768,a.height/856):Math.min(a.width/480,a.height/570)
- const scale=shirt?z*.91*Number($('scale').value)/100:z
- const x=a.left+a.width/2,y=a.top+a.height/2+(shirt?(backCenter(+$('scale').value)-504)*z:0)
- const m=canvas();m.width=480;m.height=570;artwork(m,settings(),null)
+ const {scale,x,y}=bounds(view,page===2,+$('scale').value)
+ const m=canvas();m.width=960;m.height=1140;m.getContext('2d').drawImage(art,0,0,960,1140)
  const frame=(k,offset)=>({offset,maskSize:'100% 100%, '+480*k+'px '+570*k+'px',maskPosition:'0 0, '+(x+113*scale-353*k)+'px '+(y-55*scale-230*k)+'px'})
  const end=Math.hypot(innerWidth,innerHeight)/48
  el.style.maskImage='linear-gradient(black,black),url('+m.toDataURL()+')'
  el.style.maskComposite='exclude';el.style.maskRepeat='no-repeat'
- const frames=[frame(0,0),frame(scale,.32),frame(scale*2,.53),frame(end,1)]
+ const frames=intro?[frame(0,0),{...frame(scale,.74),opacity:1},{...frame(scale,1),opacity:0}]:[frame(scale,0),frame(scale,.12),frame(scale*2,.42),frame(end,1)]
  
  const anim=el.animate(frames,{duration:intro?1350:850,delay:intro?200:0,fill:'both',direction:reverse?'reverse':'normal',easing:'ease-in-out'})
  transition=anim
@@ -238,7 +239,17 @@ $('studio').onclick=()=>{
 }
 $('preview').onclick=()=>test(false);$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):checkout()
 buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
-for(const id of ['energy','density','mix','focus','scale'])$(id).oninput=render
+for(const id of ['energy','density','mix','scale'])$(id).oninput=render
+$('focus').oninput=()=>{placement.px=placement.py=+$('focus').value/100;render()}
+let redraw=0
+bindGestures(view,()=>page===1&&photo?{photo,...placement}:null,p=>{
+ placement=p
+ if(!redraw)redraw=requestAnimationFrame(()=>{
+ redraw=0;if(page!==1)return
+ artwork(art,settings(),photo)
+ const g=view.getContext('2d');g.clearRect(0,0,960,1140);g.drawImage(art,0,0,960,1140)
+ })
+})
 inks.forEach((v,i)=>v.oninput=()=>{colors[i]=v.value;render()})
 $('remix').onclick=()=>{
  editions[position]=capture();editions.length=position+1
@@ -247,7 +258,7 @@ $('remix').onclick=()=>{
  if(!profile)profile=[remixes%180,45,64,2]
  editions.push(capture());position++;render()
 }
-function clean(){clearReading();points=[];selected=0;for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
+function clean(){placement={zoom:1.12,px:.5,py:.5};clearReading();points=[];selected=0;for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
  player.pause();player.removeAttribute('src');player.load();player.hidden=true;audio=false;photo=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;remixes=0
 }
 $('reset').onclick=reset
@@ -296,7 +307,7 @@ function move(dir){
 $('left').onclick=()=>move(-1);$('right').onclick=()=>move(1)
 let down
 $('stage').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
-$('stage').addEventListener('pointerup',e=>{if(!down)return;let dx=e.clientX-down[0];if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(e.clientY-down[1]))move(dx<0?1:-1);down=null})
+$('stage').addEventListener('pointerup',e=>{if(page===1||!down)return;let dx=e.clientX-down[0];if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(e.clientY-down[1]))move(dx<0?1:-1);down=null})
 $('accent').onclick=()=>{colors[2]=accent;render()}
 for(const key of ['maker','recipient'])$(key).oninput=e=>{e.target.value=e.target.value.replace(/[^\p{L}\p{M}’'-]/gu,'')}
 let savedKey='',savedLink=''
@@ -320,6 +331,8 @@ $('save').onclick=async()=>{
  }
  savedLink=await saveTrip({...state,image});savedKey=key;savedPhoto=photo
  }
+ let indexed=true
+ try{await archive(new URL(savedLink).hash,state,art)}catch{indexed=false}
  code(q,savedLink);drawShirt()
  const high=canvas();high.width=3840;high.height=4560;artwork(high,state,photo)
  for(const isBack of [false,true]){
@@ -333,7 +346,7 @@ $('save').onclick=async()=>{
  a.href=URL.createObjectURL(await png300(c));c.width=1
  }
  $('trip').href=savedLink;$('downloads').hidden=false;btn.hidden=true
- $('info').textContent='Transparente PNGs · 300 dpi · vorne 12 cm · hinten '+(state.scale*.3).toFixed(1)+' cm breit. Bitte QR-Code vor dem Druck testen.'
+ $('info').textContent='Transparente PNGs · 300 dpi · vorne 12 cm · hinten '+(state.scale*.3).toFixed(1)+' cm breit. Bitte QR-Code vor dem Druck testen.'+(indexed?'':' Archiv nicht erreichbar. Bitte den Erinnerungslink sichern.')
  }catch(e){$('info').textContent='Druckdaten konnten nicht erstellt werden. Bitte erneut versuchen.';console.warn(e)}
  finally{btn.disabled=false}
 }
@@ -343,7 +356,7 @@ async function receive(){
  try{
  const s=await loadTrip(location.hash)
  const im=new Image();im.src=s.image;await im.decode()
- photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
+ placement={zoom:s.zoom||1,px:s.px??s.focus/100,py:s.py??s.focus/100};photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
  moments.forEach((row,i)=>row.querySelector('input').value=s.lines[i])
@@ -525,7 +538,7 @@ r.render(scene,cam)
 }
 rippleUI()
 function align(){edit.style.setProperty('--nav-height',edit.querySelector('nav').getBoundingClientRect().height+'px')}
-init();align();window.addEventListener('resize',align);document.fonts.ready?.then(align)
+init();setupVault();align();window.addEventListener('resize',align);document.fonts.ready?.then(align)
 const splash=$('splash')
 if(low||scan||!portal(splash,false,true))splash.remove()
 function frame(ts){
