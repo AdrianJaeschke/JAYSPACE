@@ -8,7 +8,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {backCenter,front,back,artwork,shirt,code} from './design.js?v=25'
+import {backCenter,front,back,artwork,shirt,code} from './design.js?v=26'
 const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -333,9 +333,9 @@ $('save').onclick=async()=>{
  for(const isBack of [false,true]){
  const c=canvas(),a=$(isBack?'backFile':'frontFile')
  const width=isBack?state.scale*.3:12,k=width*300/2.54/(isBack?480:250)
- c.width=Math.round(width*300/2.54);c.height=Math.ceil((isBack?716:46)*k)
+ c.width=Math.round(width*300/2.54);c.height=Math.ceil((isBack?684:46)*k)
  const g=c.getContext('2d');g.scale(k,k)
- if(isBack){g.translate(0,40);back(g,high,q,state.maker,state.recipient)}
+ if(isBack){g.translate(0,8);back(g,high,q,state.maker,state.recipient)}
  else front(g,high,state.shift,state.brightness,true)
  if(a.href)URL.revokeObjectURL(a.href)
  a.href=URL.createObjectURL(await png300(c));c.width=1

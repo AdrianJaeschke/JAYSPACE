@@ -76,8 +76,8 @@ export function back(g,art,q,maker,recipient){
  const cap=24*(q.width-80)/q.width
  g.font='900 100px Archivo, sans-serif'
  const m=g.measureText('JAY SPACE'),scale=cap/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)
- g.save();g.translate(240,-12);g.scale(scale,scale)
- g.fillText('JAY SPACE',0,-m.actualBoundingBoxDescent);g.restore()
+ g.save();g.translate(240,285);g.rotate(Math.PI/2);g.scale(scale,scale)
+ g.fillText('JAY SPACE',0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);g.restore()
  const lines=[maker&&'MADE BY '+maker,recipient&&'FOR '+recipient].filter(Boolean)
  g.font='900 17px Archivo, sans-serif'
  lines.forEach((line,i)=>g.fillText(line.toUpperCase(),240,588+i*20,420))
