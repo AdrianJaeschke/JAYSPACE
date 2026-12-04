@@ -51,7 +51,7 @@ export function shirt(c,base,art,q,fabric,size,maker="",recipient="",logoShift=5
  const badge=document.createElement('canvas');badge.width=500;badge.height=92
  const b=badge.getContext('2d');b.scale(2,2);front(b,art,logoShift,brightness,true)
  g.drawImage(badge,288,285,192,35)
- g.save();g.translate(1152,484);g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
+ g.save();g.translate(1152,484-570*.15*size*.0091);g.scale(size*.0091,size*.0091);g.translate(-240,-285);back(g,art,q,maker,recipient);g.restore()
 }
 export function front(g,art,shift,brightness,print=false){
  g.save()

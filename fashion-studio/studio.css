@@ -182,5 +182,5 @@ main section.final h1.caption{font-size:clamp(22px,3.5vw,46px)}
 main section.final{top:max(140px,22dvh)}
 }
 @media(prefers-reduced-motion:reduce){#intro h2,#intro #reveal{animation:none}}
-#edit[data-page="0"]:not(.loaded) #work #stage,#edit[data-page="1"] #work #stage{margin-top:max(0px,calc(50dvh - var(--nav-height,100px) - clamp(137.5px,26.5dvh,365px)))}
-@media(max-width:800px){#edit[data-page="1"] #work #stage{margin-top:max(0px,calc(50dvh - var(--nav-height,90px) - clamp(130px,22dvh,240px)))}}
+#edit[data-page="0"]:not(.loaded) #work #stage,#edit[data-page="1"] #work #stage{margin-top:max(0px,calc(50dvh - var(--nav-height,100px) - clamp(178.75px,34.45dvh,474.5px)))}
+@media(max-width:800px){#edit[data-page="1"] #work #stage{margin-top:max(0px,calc(50dvh - var(--nav-height,90px) - clamp(169px,28.6dvh,312px)))}}
