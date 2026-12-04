@@ -12,12 +12,12 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
 <div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.png" alt=""><header><b>JAY SPACE</b><div class="journeyActions"><button hidden id="go">Noch einmal</button><button id="studio">Jetzt kreieren ↗</button></div></header><section><h1 id="title">Moment</h1><p id="desc"></p></section></main>
-<link rel="stylesheet" href="studio.css?v=17">
+<link rel="stylesheet" href="studio.css?v=19">
 <div id="edit" hidden><nav><b>JAY SPACE</b></nav>
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
 <div class="page"><small>THOUGHTS TO WEAR</small><h2 id="question">Was bleibt?</h2>
-<label id="imageBtn"><span id="pick">Foto wählen</span> ↗<input type="file" id="file" accept="image/*" aria-label="Foto auswählen"></label>
+<label id="imageBtn"><span id="pick">Foto wählen</span><input type="file" id="file" accept="image/*" aria-label="Foto auswählen"></label>
 <button id="reset">Zurücksetzen</button>
 <p id="media" aria-live="polite"></p>
 <div id="moments" hidden>
@@ -25,7 +25,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 
 <div class="moment"><button aria-label="Ausschnitt 1 wählen"><canvas width="100" height="100"></canvas>01</button><input type="text" aria-label="Meilenstein 1" maxlength="100" placeholder="Der Anfang …"></div><div class="moment"><button aria-label="Ausschnitt 2 wählen"><canvas width="100" height="100"></canvas>02</button><input type="text" aria-label="Meilenstein 2" maxlength="100" placeholder="Was sich verändert hat …"></div><div class="moment"><button aria-label="Ausschnitt 3 wählen"><canvas width="100" height="100"></canvas>03</button><input type="text" aria-label="Meilenstein 3" maxlength="100" placeholder="Was bleibt …"></div></div>
 <div id="names"><label>Made by <input id="maker" maxlength="16" placeholder="Vorname"></label><label>For <input id="recipient" maxlength="16" placeholder="Vorname"></label></div>
-<p class="hint">Bleibt lokal bis zum Neuladen.</p></div>
+<p class="hint"></p></div>
 <div class="page" hidden><small>02 / 03</small><h2>Dein Muster</h2>
 
 <button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button></div>
@@ -39,12 +39,15 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div class="page" hidden><small>03 / 03</small><h2>Dein Shirt</h2>
 <div hidden id="fabric" class="row"><button>Creme</button><button>Weiß</button><button>Rosé</button></div>
 <label class="wordRange" id="logoRow" hidden><span>Schriftzug</span><input type="range" id="logoShift" aria-label="Bild im Schriftzug horizontal verschieben" value="50"></label>
-<label class="wordRange" id="sizeRow"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
+<label class="wordRange" id="lightRow" hidden><span>Helligkeit</span><input id="brightness" type="range" min="40" max="160" value="100"></label><label class="wordRange" id="sizeRow"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
 
 
 
 
 </div>
-<p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Weiter →</button><button id="remix">Neues Muster ↻</button></div></article></div>
+<p id="note" role="status"></p><div id="dock" class="row"><button aria-label="Zurück" id="prev">←</button><div id="steps"><span>Idee</span><span>Artwork</span><span>Shirt</span></div><button id="next">Weiter →</button><button id="preview">Animation testen</button><button id="remix">Neues Muster ↻</button></div></article></div>
 <canvas hidden id="mock" width="1536" height="1024"></canvas></div>
-<script type="module" src="./app.js?v=18"></script></html>
+<dialog id="cropDialog"><form method="dialog"><canvas width="720" height="720"></canvas><input type="range" min="100" max="1000" aria-label="Zoom"><div><button value="cancel">Abbrechen</button><button value="ok">Übernehmen</button></div></form></dialog>
+<dialog id="checkout"><button id="closeOrder" aria-label="Zurück">←</button><h2>Druckdaten</h2><p id="info">Foto, Texte und Einstellungen werden verschlüsselt gespeichert. Alle mit dem QR-Code oder Link können deine Erinnerung ansehen.</p><button id="save">Speichern &amp; QR-Code erstellen</button><div id="downloads" hidden><a id="frontFile" download="JAY-SPACE-Front.png">Vorderseite ↓</a><a id="backFile" download="JAY-SPACE-Back.png">Rückseite ↓</a><a id="trip" target="_blank" rel="noopener">Erinnerung öffnen ↗</a></div></dialog>
+<dialog id="intro"><b>JAY SPACE</b><h2 id="dedication">Deine Erinnerung</h2><button id="reveal">Reveal</button></dialog>
+<script type="module" src="./app.js?v=19"></script></html>
