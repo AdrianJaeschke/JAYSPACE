@@ -466,12 +466,12 @@ vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*mod
 fragmentShader:wave+`
 varying vec2 st;uniform sampler2D photo;uniform vec4 crop;uniform float fade,kind,drift;
 void main(){
-vec2 p=st*2.-1.;float a=atan(p.y,p.x+.00001);float w=ripple();
-float r=length(p)+drift*(.048*sin(a*4.+clock)+.033*sin(a*7.-clock*.78))+.07*w;
+vec2 p=st*2.-1.;float w=ripple();
+float r=length(p);
 vec2 uv0=clamp(st+p*(.04*w+.01*drift*sin(clock+st.y*9.)),.002,.998);
 if(kind<0.){uv0=st;w=0.;}
 vec3 c=texture2D(photo,crop.xy+uv0*crop.zw).rgb;
-float mask=1.-smoothstep(.79,1.,r);
+float mask=1.-smoothstep(1.-max(fwidth(r),.0001),1.,r);
 if(kind<.5)mask=1.;mask*=texture2D(photo,crop.xy+uv0*crop.zw).a;
 gl_FragColor=vec4(c+.1*abs(w),fade*mask);
 #include <colorspace_fragment>
@@ -483,7 +483,14 @@ function size(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r
 function paint(){
 if(!r){
 let i=frameIndex(), key=i+'-'+mix.value;
-if(base.dataset.key!==key){base.dataset.key=key;let c=document.createElement('canvas');let [x,y,w,h]=pic?(i===3?[0,0,pic.width,pic.height]:crop(pic,points[i],i)):parts[i];c.width=w;c.height=h;c.getContext('2d').drawImage(pic||art,x,y,w,h,0,0,w,h);base.style.display='none';let old=$('fallback');if(old)old.remove();let el=document.createElement('img');el.id='fallback';el.src=c.toDataURL();el.style='position:absolute;right:6%;width:43%;height:52%;top:26%;object-fit:contain';if(innerWidth<700)el.style='position:absolute;top:39%;height:39%;width:100%;object-fit:contain';base.after(el)}return}
+if(base.dataset.key!==key){base.dataset.key=key;let c=document.createElement('canvas');let [x,y,w,h]=pic?(i===3?[0,0,pic.width,pic.height]:crop(pic,points[i],i)):parts[i];c.width=w;c.height=h;c.getContext('2d').drawImage(pic||art,x,y,w,h,0,0,w,h);base.style.display='none';let old=$('fallback');if(old)old.remove();let el=document.createElement('img');el.id='fallback';el.src=c.toDataURL();el.style='position:absolute;right:6%;width:43%;height:52%;top:26%;object-fit:contain';if(innerWidth<700)el.style='position:absolute;top:39%;height:39%;width:100%;object-fit:contain';if(pic&&i<3)el.style.cssText='position:absolute;left:50%;top:50%;width:min(76vw,56dvh);height:min(76vw,56dvh);border-radius:50%;object-fit:cover'
+else if(pic)el.style.cssText='position:absolute;left:6%;width:88%;top:28%;height:55%;object-fit:contain'
+base.after(el)}
+if(pic&&i<3){
+ const u=low?.5:t*4-i
+ $('fallback').style.transform='translate(-50%,-50%) scale('+(.66+.53*u)+')'
+}
+return}
 let mobile=cam.aspect<.83,progress=low?0:t;cam.position.copy(path.getPointAt(progress));cam.rotation.z=low?0:.055*Math.sin(t*Math.PI*4);
 mats.forEach((m,i)=>{m.uniforms.ink.value.set(colors[i%3]);m.uniforms.clock.value=low?0:elapsed*.57+progress*6});
 for(let i=0;i<4;i++){
@@ -491,8 +498,14 @@ let obj=planes[i],map=tex[i],s=stages[i],delta=t-s,dist=6+(low?0:-delta*12),opac
 const count=4
 if(pic){
  s=(i+.5)/count;delta=t-s
- const u=t*count-i,edge=.115
+ const u=t*count-i,edge=low?.115:.18
  opacity=i>=count?0:(i===0?1:T.MathUtils.smoothstep(u,-edge,edge))*(i===count-1?1:1-T.MathUtils.smoothstep(u,1-edge,1+edge))
+}
+const phase=t*count-i
+if(pic&&!low&&i<3){
+ // The next milestone is already visible in the distance as the camera passes the current one.
+ opacity=(i===0?1:T.MathUtils.smoothstep(phase,-.68,.14))*(1-T.MathUtils.smoothstep(phase,.78,1.16))
+ dist=8.8-4.4*phase
 }
 obj.visible=opacity>0;if(!obj.visible)continue;
 let reveal=i===3&&pic&&!scan,source=pic||art;
@@ -501,7 +514,19 @@ let [x,y,w,h]=reveal?[0,0,pic.width,pic.height]:pic?crop(pic,points[i],i,low?.5:
 map.repeat.set(w/source.width,h/source.height);map.offset.set(x/source.width,1-(y+h)/source.height);
 let anchor=path.getPointAt(low?0:pic?t-delta*.08:s),height=Math.min(mobile?2.45:3.95,(mobile?4.55:2.48)*cam.aspect*h/w);
 obj.position.set(anchor.x+(mobile?0:1.04*cam.aspect),anchor.y-(mobile?.48:0),anchor.z-6);
-obj.scale.set(height*w/h,height,1);obj.rotation.z=low?0:delta*.48;let un=obj.material.uniforms;un.kind.value=pic?(reveal?-1:1):i;un.fade.value=opacity;un.drift.value=low?0:1;un.crop.value.set(map.offset.x,map.offset.y,map.repeat.x,map.repeat.y);
+if(pic){
+ obj.renderOrder=6-i
+ if(reveal){
+  height=Math.min(2.95,5.1*cam.aspect*h/w)
+  obj.position.set(cam.position.x,cam.position.y-.25,cam.position.z-6)
+ }else{
+  const u=low?.5:phase
+  const lane=[1,-1,1][i],offset=lane*(mobile?.32:1.2)*Math.min(cam.aspect,1.65)
+  height=Math.min(3.65,4.45*cam.aspect)
+  obj.position.set(cam.position.x+offset*(1.36-u),cam.position.y+(i===1?1:-1)*(.22+.68*(.5-u)),cam.position.z-dist)
+ }
+}else obj.renderOrder=2
+obj.scale.set(height*w/h,height,1);obj.rotation.z=reveal?cam.rotation.z:low?0:delta*.48;let un=obj.material.uniforms;un.kind.value=pic?(reveal?-1:1):i;un.fade.value=opacity;un.drift.value=low?0:1;un.crop.value.set(map.offset.x,map.offset.y,map.repeat.x,map.repeat.y);
 }
 r.render(scene,cam)
 }
