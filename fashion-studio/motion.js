@@ -41,7 +41,7 @@ export function bindGestures(view,get,apply){
 }
 let stop
 export function stopFlight(){stop?.()}
-export function flight(view,source,photo,s){
+export function flight(view,photo,s){
  stopFlight()
  if(!view.getBoundingClientRect().width)return
  const sheet=document.createElement('canvas'),layer=document.createElement('canvas')
@@ -51,16 +51,25 @@ export function flight(view,source,photo,s){
  layer.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:55;touch-action:none;cursor:pointer'
  const g=layer.getContext('2d')
  if(!g)return
- const finish=()=>{layer.remove();sheet.width=layer.width=1;window.removeEventListener('resize',finish);if(stop===finish)stop=null}
+ // Scale the actual editor canvas. The resting frame has no transform or overlay.
+ const a=bounds(view),editor=view.closest('#edit')
+ const restore=view.style.transform,origin=view.style.transformOrigin,overflow=editor.style.overflow
+ editor.style.overflow='clip'
+ view.style.transformOrigin='50% 50%'
+ const finish=()=>{view.style.transform=restore;view.style.transformOrigin=origin;editor.style.overflow=overflow;layer.remove();sheet.width=layer.width=1;window.removeEventListener('resize',finish);if(stop===finish)stop=null}
  stop=finish;layer.onclick=finish;window.addEventListener('resize',finish);document.body.append(layer)
  const start=performance.now()
  const draw=now=>{
  if(!layer.isConnected)return
  const t=clamp((now-start)/2550)
- const a=bounds(view),ease=smooth((t-.3)/.67),v=1-ease
- const z=a.scale*Math.pow(Math.max(1,Math.hypot(w,h)/(52*a.scale)),v)
- const cx=a.x+113*a.scale,cy=a.y-55*a.scale
- const x=cx-353*z,y=cy-230*z
+ const v=1-smooth((t-.34)/.62)
+ const zoom=Math.pow(Math.max(1,Math.hypot(w,h)/(52*a.scale)),v)
+ // Leave the upper stem early, then settle around the canvas centre on both axes.
+ const pivot=1-smooth((t-.38)/.22)
+ const dx=(1-zoom)*113*a.scale*pivot,dy=(zoom-1)*55*a.scale*pivot
+ view.style.transform=t>=.96?restore:'translate('+dx+'px,'+dy+'px) scale('+zoom+')'
+ layer.style.opacity=1-smooth((t-.38)/.22)
+ if(t>=.6){if(t>=1)finish();else requestAnimationFrame(draw);return}
  g.setTransform(layer.width/w,0,0,layer.height/h,0,0);g.clearRect(0,0,w,h)
  g.save();g.fillStyle=s.palette[0];g.fillRect(0,0,w,h)
  const span=Math.max(w,h)*1.95
@@ -80,14 +89,6 @@ export function flight(view,source,photo,s){
  g.restore()
  }
  g.restore()
- g.globalAlpha=smooth((t-.41)/.25)
- g.drawImage(sheet,x,y,480*z,570*z)
- g.globalAlpha=1;g.globalCompositeOperation='destination-in'
- g.drawImage(source,x,y,480*z,570*z)
- g.globalCompositeOperation='source-over'
- // End with the exact same pixels as the editor, including the isolated dots.
- if(t>=.97){g.clearRect(0,0,w,h);g.drawImage(view,a.left,a.top,480*a.scale,570*a.scale)}
- if(t===1){finish();return}
  requestAnimationFrame(draw)
  }
  draw(start)
