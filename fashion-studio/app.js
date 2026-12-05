@@ -1,6 +1,6 @@
 import {exhibits,load,printSample} from './exhibits.js'
 import {gallery} from './gallery.js'
-import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=34'
+import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=35'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
@@ -14,7 +14,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code} from './design.js?v=33'
+import {front,back,artwork,shirt,code,anchor,frontWindow,label} from './design.js?v=34'
 const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -22,6 +22,12 @@ let accent='',page=0,side=1,fabric=0,style=0,seed=1833,mediaSeed=1833,remixes=0,
 const inks=[...$('inks').querySelectorAll('input')],defaults=colors.slice()
 const hash=str=>[...str].reduce((a,b)=>(Math.imul(a^b.codePointAt(0),16777619)>>>0),2166136261)
 let reading=null,profile=null,editions=[],position=0
+// Personal layout: the artwork takes the recipient's initial, the front carries a chosen word,
+// and brand plus QR code move to the inside label. Classic keeps the J and the JAY SPACE wordmarks.
+let layout='personal',letterOverride='',artShape={letter:''}
+const firstLetter=name=>{const c=[...(name||'').trim()][0];return c?c.toLocaleUpperCase('de'):''}
+function initial(){return letterOverride||firstLetter($('recipient').value)||firstLetter($('maker').value)}
+function frontWord(){return ($('word').value.trim()||$('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')}
 function clearReading(){reading=null;profile=null;editions=[];position=remixes=0}
 function setMood(i){
  const [power,size]=[[16,18],[38,31],[72,56],[88,71],[26,46],[48,35]][i]
@@ -47,7 +53,7 @@ function restore(i){
 }
 $('undo').onclick=()=>restore(position-1)
 $('redo').onclick=()=>restore(position+1)
-function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value}}
+function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout==='personal'?initial():''}}
 function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
 function show(n){stopFlight();const fly=page===0&&n===1&&photo&&!low;bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();if(fly)flight(view,photo,settings())}
@@ -110,10 +116,10 @@ function revealPhoto(image){
  overlay.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:50;background:#f9f8f4;cursor:pointer'
  const g=overlay.getContext('2d')
  if(!g)return
- const mask=canvas();mask.width=960;mask.height=1140
- artwork(mask,settings(),null)
- const {scale}=bounds(view)
- const cx=rect.left+rect.width/2+113*scale,cy=rect.top+rect.height/2-55*scale
+ const mask=canvas(),s=settings();mask.width=960;mask.height=1140
+ artwork(mask,s,null)
+ const {scale}=bounds(view),[ax,ay,radius]=anchor(s)
+ const cx=rect.left+rect.width/2+(ax-240)*scale,cy=rect.top+rect.height/2+(ay-285)*scale
  const cover=Math.max(w/image.width,h/image.height),iw=image.width*cover,ih=image.height*cover
  const finish=()=>overlay.remove()
  overlay.onclick=finish;document.body.append(overlay)
@@ -122,12 +128,12 @@ function revealPhoto(image){
  if(!overlay.isConnected)return
  const ms=Math.max(0,now-start),t=Math.min(1,ms/1120)
  if(ms>1900){finish();return}
- const u=t*t*(3-2*t),z=scale*Math.pow(Math.max(2,Math.hypot(w,h)/(54*scale)),u)
+ const u=t*t*(3-2*t),z=scale*Math.pow(Math.max(2,Math.hypot(w,h)/(radius*54/48*scale)),u)
  g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h)
  g.globalCompositeOperation='source-over'
  g.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih)
  g.globalCompositeOperation='destination-in'
- g.drawImage(mask,cx+(w/2-cx)*u-353*z,cy+(h/2-cy)*u-230*z,480*z,570*z)
+ g.drawImage(mask,cx+(w/2-cx)*u-ax*z,cy+(h/2-cy)*u-ay*z,480*z,570*z)
  overlay.style.opacity=Math.min(1,(1900-ms)/330)
  requestAnimationFrame(frame)
  }
@@ -136,7 +142,7 @@ function revealPhoto(image){
 
 function reset(){
  $('brightness').value=100; $('logoShift').value=50
- $('maker').value=$('recipient').value=''
+ $('maker').value=$('recipient').value=$('word').value=''
  if(busy)return
  clean();mediaSeed=1833;style=0;colors=defaults.slice()
  $('media').textContent='Freies Muster'
@@ -149,8 +155,13 @@ function tint(input){
  input.parentElement.title=Math.round(fraction*100)+' %'
 }
 function render(){
+ const personal=layout==='personal'
+ if(!personal&&side===2)side=1
  $('lightRow').hidden=$('logoRow').hidden=side!==0
  $('sizeRow').hidden=side!==1
+ $('wordRow').hidden=side!==0||!personal;$('labelNote').hidden=side!==2
+ $('word').placeholder=($('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')
+ mark('layout',personal?0:1)
  ;[...$('steps').children].forEach((el,i)=>el.disabled=i!==0&&!photo)
  ranges.forEach(tint)
 
@@ -173,11 +184,15 @@ function render(){
  view.width=960;view.height=1140
  view.getContext('2d').clearRect(0,0,960,1140);view.getContext('2d').drawImage(art,0,0,960,1140)
 }
+const band=canvas();band.width=500;band.height=114
 function drawShirt(){
  if(page!==2)return
  if(view.width!==768)view.width=768
  if(view.height!==856)view.height=856
- shirt(view,blank,art,q,side,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value,+$('brightness').value)
+ const personal=layout==='personal'
+ // The personal front word is filled with an unclipped window of the artwork, so any letter shape works.
+ if(personal&&side===0)artwork(band,settings(),photo,true,frontWindow(+$('logoShift').value))
+ shirt(view,blank,art,q,side,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value,+$('brightness').value,{layout,word:personal?frontWord():'JAY SPACE',band:personal?band:null})
 }
 $('brightness').oninput=$('logoShift').oninput=()=>{
  tint($('brightness'))
@@ -187,8 +202,8 @@ $('brightness').oninput=$('logoShift').oninput=()=>{
 }
 function drawDesign(publicMode){
  const s=settings();
- if(!photo&&!scan&&!publicMode&&page===0)printSample(art,exhibits[look])
- else artwork(art,s,publicMode?null:photo)
+ if(!photo&&!scan&&!publicMode&&page===0){printSample(art,exhibits[look]);artShape={letter:''}}
+ else {artwork(art,s,publicMode?null:photo);artShape={letter:s.letter}}
  let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
  link=ORIGIN+'/#j='+token;code(q,link)
@@ -203,8 +218,9 @@ function portal(el,reverse=false,intro=false){
  if(low||!a.width||!a.height||!el.animate)return false
  const {scale,x,y}=bounds(view,page===2,+$('scale').value)
  const m=canvas();m.width=960;m.height=1140;m.getContext('2d').drawImage(art,0,0,960,1140)
- const frame=(k,offset)=>({offset,maskSize:'100% 100%, '+480*k+'px '+570*k+'px',maskPosition:'0 0, '+(x+113*scale-353*k)+'px '+(y-55*scale-230*k)+'px'})
- const end=Math.hypot(innerWidth,innerHeight)/48
+ const [ax,ay,radius]=anchor(artShape)
+ const frame=(k,offset)=>({offset,maskSize:'100% 100%, '+480*k+'px '+570*k+'px',maskPosition:'0 0, '+(x+(ax-240)*scale-ax*k)+'px '+(y+(ay-285)*scale-ay*k)+'px'})
+ const end=Math.hypot(innerWidth,innerHeight)/radius
  el.style.maskImage='linear-gradient(black,black),url('+m.toDataURL()+')'
  el.style.maskComposite='exclude';el.style.maskRepeat='no-repeat'
  const frames=intro?[frame(0,0),{...frame(scale,.74),opacity:1},{...frame(scale,1),opacity:0}]:[frame(scale,0),frame(scale,.12),frame(scale*2,.42),frame(end,1)]
@@ -246,6 +262,8 @@ $('studio').onclick=()=>{
 }
 $('preview').onclick=()=>test(false);$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):checkout()
 buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
+buttons('layout',i=>{layout=i?'classic':'personal';render()})
+$('word').oninput=e=>{e.target.value=e.target.value.replace(/[^\p{L}\p{M}\p{N} .’'&-]/gu,'');drawShirt()}
 for(const id of ['energy','density','mix','scale'])$(id).oninput=render
 $('focus').oninput=()=>{placement.px=placement.py=+$('focus').value/100;render()}
 let redraw=0
@@ -265,7 +283,7 @@ $('remix').onclick=()=>{
  if(!profile)profile=[remixes%180,45,64,2]
  editions.push(capture());position++;render()
 }
-function clean(){placement={zoom:1.12,px:.5,py:.5};clearReading();points=[];selected=0;for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
+function clean(){placement={zoom:1.12,px:.5,py:.5};clearReading();points=[];selected=0;letterOverride='';for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
  player.pause();player.removeAttribute('src');player.load();player.hidden=true;audio=false;photo=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;remixes=0
 }
 $('reset').onclick=reset
@@ -307,7 +325,7 @@ async function acceptFile(id,f){
 function move(dir){
  if(!page)return
  if(page===1)style=(style+dir+4)%4
- else side=1-side
+ else{const sides=layout==='personal'?3:2;side=(side+dir+sides)%sides}
  render()
  if(!low)view.animate?.([{opacity:.45,transform:'translateX('+dir*32+'px)'},{opacity:1,transform:'none'}],{duration:310})
 }
@@ -328,7 +346,8 @@ $('save').onclick=async()=>{
  const btn=$('save');btn.disabled=true
  try{
  $('info').textContent='Druckdaten werden vorbereitet …'
- const state={...settings(),points,lines:captions(),maker:$('maker').value,recipient:$('recipient').value,scale:+$('scale').value,shift:+$('logoShift').value,brightness:+$('brightness').value}
+ const state={...settings(),points,lines:captions(),maker:$('maker').value,recipient:$('recipient').value,scale:+$('scale').value,shift:+$('logoShift').value,brightness:+$('brightness').value,layout,word:frontWord()}
+ const personal=layout==='personal'
  const key=JSON.stringify(state)
  if(key!==savedKey||photo!==savedPhoto){
  let image
@@ -347,13 +366,23 @@ $('save').onclick=async()=>{
  const width=isBack?state.scale*.3:12,k=width*300/2.54/(isBack?480:250)
  c.width=Math.round(width*300/2.54);c.height=Math.ceil((isBack?684:46)*k)
  const g=c.getContext('2d');g.scale(k,k)
- if(isBack){g.translate(0,8);back(g,high,q,state.maker,state.recipient)}
+ if(isBack){g.translate(0,8);back(g,high,q,state.maker,state.recipient,state.layout)}
+ else if(personal){const fill=canvas();fill.width=c.width;fill.height=Math.round(c.width*(140/3)/205);artwork(fill,state,photo,true,frontWindow(state.shift));front(g,null,state.shift,state.brightness,true,state.word,fill);fill.width=1}
  else front(g,high,state.shift,state.brightness,true)
  if(a.href)URL.revokeObjectURL(a.href)
  a.href=URL.createObjectURL(await png300(c));c.width=1
  }
+ high.width=1
+ // Inside neck label: 7 × 7 cm at 300 dpi, brand and QR code in one ink on transparency.
+ const tag=$('labelFile');tag.hidden=!personal
+ if(personal){
+ const c=canvas();c.width=c.height=827;const g=c.getContext('2d');g.scale(827/300,827/300)
+ label(g,savedLink,state.maker,state.recipient)
+ if(tag.href)URL.revokeObjectURL(tag.href)
+ tag.href=URL.createObjectURL(await png300(c));c.width=1
+ }
  $('trip').href=savedLink;$('downloads').hidden=false;btn.hidden=true
- $('info').textContent='Transparente PNGs · 300 dpi · vorne 12 cm · hinten '+(state.scale*.3).toFixed(1)+' cm breit. Bitte QR-Code vor dem Druck testen.'+(indexed?'':' Archiv nicht erreichbar. Bitte den Erinnerungslink sichern.')
+ $('info').textContent='Transparente PNGs · 300 dpi · vorne 12 cm · hinten '+(state.scale*.3).toFixed(1)+' cm breit'+(personal?' · Label innen 7 × 7 cm':'')+'. Bitte QR-Code vor dem Druck testen.'+(indexed?'':' Archiv nicht erreichbar. Bitte den Erinnerungslink sichern.')
  }catch(e){$('info').textContent='Druckdaten konnten nicht erstellt werden. Bitte erneut versuchen.';console.warn(e)}
  finally{btn.disabled=false}
 }
@@ -369,6 +398,8 @@ async function receive(){
  placement={zoom:s.zoom||1,px:s.px??s.focus/100,py:s.py??s.focus/100};photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
+ // Memories saved before the layout switch existed were classic; a stored letter wins over the names.
+ layout=s.layout==='personal'?'personal':'classic';letterOverride=typeof s.letter==='string'?[...s.letter].slice(0,2).join(''):'';$('word').value=typeof s.word==='string'?s.word.slice(0,20):''
  moments.forEach((row,i)=>row.querySelector('input').value=s.lines[i])
  $('dedication').textContent=['Memories made by '+(s.maker||'JAY SPACE'),'For '+(s.recipient||'You')].join('\n')
  await three

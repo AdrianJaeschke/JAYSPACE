@@ -208,3 +208,11 @@ main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
 #vault .entry img,#vault .entry canvas{position:static;width:100%;height:auto}
 #vault .entry strong{width:100%;overflow-wrap:anywhere}
 #vaultStatus{font-size:14px}
+#edit #layout{gap:22px;margin:0 0 2px}
+#edit #layout button{color:#9a9a9a;font-size:15px;padding:6px 0}
+#edit #layout button.on{color:#fff;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+#edit #wordRow{display:flex;width:fit-content;margin:0 auto;gap:10px;color:#bbb;font-size:13px;padding:2px 0}
+#edit #wordRow:focus-within{outline:none}
+#edit #word{width:150px;min-width:0;font:800 18px Archivo,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-align:center;background:none;border:0;border-bottom:1px solid #666;border-radius:0;color:#fff;padding:4px 2px}
+#edit #word:focus,#edit #word:focus-visible{outline:none;border-bottom-color:#fff}
+#edit #word::placeholder{color:#666}

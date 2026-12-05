@@ -1,4 +1,4 @@
-import {backCenter,artwork} from './design.js?v=33'
+import {backCenter,artwork,anchor} from './design.js?v=34'
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v))
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
 export function bounds(view,shirt=false,size=100){
@@ -52,7 +52,7 @@ export function flight(view,photo,s){
  const g=layer.getContext('2d')
  if(!g)return
  // Scale the actual editor canvas. The resting frame has no transform or overlay.
- const a=bounds(view),editor=view.closest('#edit')
+ const a=bounds(view),editor=view.closest('#edit'),[ax,ay,radius]=anchor(s)
  const restore=view.style.transform,origin=view.style.transformOrigin,overflow=editor.style.overflow
  editor.style.overflow='clip'
  view.style.transformOrigin='50% 50%'
@@ -63,10 +63,10 @@ export function flight(view,photo,s){
  if(!layer.isConnected)return
  const t=clamp((now-start)/2550)
  const v=1-smooth((t-.34)/.62)
- const zoom=Math.pow(Math.max(1,Math.hypot(w,h)/(52*a.scale)),v)
- // Leave the upper stem early, then settle around the canvas centre on both axes.
+ const zoom=Math.pow(Math.max(1,Math.hypot(w,h)/(radius*52/48*a.scale)),v)
+ // Leave the shape's anchor (the J's upper stem) early, then settle around the canvas centre on both axes.
  const pivot=1-smooth((t-.38)/.22)
- const dx=(1-zoom)*113*a.scale*pivot,dy=(zoom-1)*55*a.scale*pivot
+ const dx=(1-zoom)*(ax-240)*a.scale*pivot,dy=(zoom-1)*(285-ay)*a.scale*pivot
  view.style.transform=t>=.96?restore:'translate('+dx+'px,'+dy+'px) scale('+zoom+')'
  layer.style.opacity=1-smooth((t-.38)/.22)
  if(t>=.6){if(t>=1)finish();else requestAnimationFrame(draw);return}
