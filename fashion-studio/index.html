@@ -29,7 +29,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
 <div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.webp" alt=""><header><b>JAY SPACE</b><div class="journeyActions"><button id="studio">Jetzt kreieren</button><button hidden id="go">Noch einmal</button></div></header><section><h1 id="title">Moment</h1><p id="desc"></p></section></main>
-<link rel="stylesheet" href="studio.css?v=38">
+<link rel="stylesheet" href="studio.css?v=39">
 <div id="edit" hidden><nav><b>JAY SPACE</b></nav>
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
@@ -57,9 +57,9 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 </div>
 <div class="page" hidden><small>03 / 03</small><h2>Dein Shirt</h2>
 <div hidden id="fabric" class="row"><button>Creme</button><button>Weiß</button><button>Rosé</button></div>
-<div id="layout" class="row" role="group" aria-label="Gestaltung"><button>Persönlich</button><button>Klassisch</button></div>
+<div id="layouts"><div id="frontLayout" class="row layout" role="group" aria-label="Gestaltung vorne"><span>Vorne</span><button>Persönlich</button><button>Klassisch</button></div><div id="backLayout" class="row layout" role="group" aria-label="Gestaltung hinten"><span>Hinten</span><button>Persönlich</button><button>Klassisch</button></div></div>
 <label id="wordRow" hidden>Wort vorne <input id="word" maxlength="14" autocomplete="off" placeholder="MEMORIES"></label>
-<p id="labelNote" class="hint" hidden>Innen im Nacken: Marke und QR-Code. Außen bleibt alles persönlich.</p>
+<p id="labelNote" class="hint" hidden>Innen im Nacken: Marke und QR-Code. Hinten bleibt alles persönlich.</p>
 <label class="wordRange" id="logoRow" hidden><span>Schriftzug</span><input type="range" id="logoShift" aria-label="Bild im Schriftzug horizontal verschieben" value="50"></label>
 <label class="wordRange" id="lightRow" hidden><span>Helligkeit</span><input id="brightness" type="range" min="40" max="160" value="100"></label><label class="wordRange" id="sizeRow"><span>Druckgröße</span><input type="range" min="70" max="100" id="scale" value="94"></label>
 
@@ -86,4 +86,4 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div class="triptych"><figure><div id="photoSlot"></div><figcaption>FOTO</figcaption></figure><figure><div id="artSlot"></div><figcaption>ARTWORK</figcaption></figure><figure><div id="teeSlot"></div><figcaption>SHIRT</figcaption></figure></div>
 <button id="piecePrev" aria-label="Vorheriges Motiv">←</button><button id="pieceNext" aria-label="Nächstes Motiv">→</button><a id="credit" target="_blank" rel="noopener">Originalfoto auf Unsplash ↗</a></div>
 </dialog>
-<script type="module" src="./app.js?v=40"></script></html>
+<script type="module" src="./app.js?v=41"></script></html>

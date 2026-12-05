@@ -10,10 +10,11 @@ import {organic,curve} from './organic.js'
 await document.fonts.load('900 24px Archivo')
 const out={}
 for(const letter of 'ABCDEFGHIKLMNOPQRSTUVWXYZÄÖÜ'){
- const {paths,anchor}=organic(letter)
- out[letter]={p:paths.map(p=>p.map(q=>q.join(',')).join(' ')).join('|'),a:anchor}
+ const {paths,anchor,bubbles}=organic(letter)
+ out[letter]={p:paths.map(p=>p.map(q=>q.join(',')).join(' ')).join('|'),a:anchor,b:bubbles}
  const c=document.createElement('canvas');c.width=480;c.height=570
  const g=c.getContext('2d'),path=new Path2D();for(const p of paths)curve(path,p)
+ for(const [x,y,r] of bubbles){path.moveTo(x+r,y);path.arc(x,y,r,0,Math.PI*2)}
  g.fillStyle='#1d1a16';g.fill(path,'evenodd');document.getElementById('grid').append(c)
 }
 window.result=out;document.getElementById('out').value=JSON.stringify(out)

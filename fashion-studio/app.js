@@ -1,6 +1,6 @@
 import {exhibits,load,printSample} from './exhibits.js'
 import {gallery} from './gallery.js'
-import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=36'
+import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=37'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
@@ -14,7 +14,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=35'
+import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=36'
 const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -22,9 +22,10 @@ let accent='',page=0,side=1,fabric=0,style=0,seed=1833,mediaSeed=1833,remixes=0,
 const inks=[...$('inks').querySelectorAll('input')],defaults=colors.slice()
 const hash=str=>[...str].reduce((a,b)=>(Math.imul(a^b.codePointAt(0),16777619)>>>0),2166136261)
 let reading=null,profile=null,editions=[],position=0
-// Personal layout: the artwork takes the recipient's initial, the front carries a chosen word,
-// and brand plus QR code move to the inside label. Classic keeps the J and the JAY SPACE wordmarks.
-let layout='personal',letterOverride='',artShape={letter:''}
+// Front and back each have a layout. A personal front carries a chosen word instead of the wordmark;
+// a personal back takes the recipient's initial, and brand plus QR code move to the inside label.
+// Classic keeps the J and the JAY SPACE wordmarks on that side.
+let layout={front:'personal',back:'personal'},letterOverride='',artShape={letter:''}
 const firstLetter=name=>{const c=[...(name||'').trim()][0];return c?c.toLocaleUpperCase('de'):''}
 // The letter field wins; left empty, the initial comes from the recipient, then the maker, else the J.
 const autoLetter=()=>letterKey(firstLetter($('recipient').value)||firstLetter($('maker').value))
@@ -55,9 +56,9 @@ function restore(i){
 }
 $('undo').onclick=()=>restore(position-1)
 $('redo').onclick=()=>restore(position+1)
-function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout==='personal'?initial():''}}
-function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
-function buttons(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>fn(i))}
+function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout.back==='personal'?initial():''}}
+function mark(id,n){$(id).querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
+function buttons(id,fn){$(id).querySelectorAll('button').forEach((b,i)=>b.onclick=()=>fn(i))}
 function show(n){stopFlight();const fly=page===0&&n===1&&photo&&!low;bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();if(fly)flight(view,photo,settings())}
 buttons('steps',n=>{if(!busy&&(photo||!n))show(n)})
 const moments=[...document.querySelectorAll('.moment')]
@@ -157,14 +158,15 @@ function tint(input){
  input.parentElement.title=Math.round(fraction*100)+' %'
 }
 function render(){
- const personal=layout==='personal'
+ const personal=layout.back==='personal'
  if(!personal&&side===2)side=1
  $('lightRow').hidden=$('logoRow').hidden=side!==0
  $('sizeRow').hidden=side!==1
- $('wordRow').hidden=side!==0||!personal;$('labelNote').hidden=side!==2
+ $('wordRow').hidden=side!==0||layout.front!=='personal';$('labelNote').hidden=side!==2
  $('letterRow').hidden=$('letterHint').hidden=!personal;$('letter').placeholder=autoLetter()||'J'
  $('word').placeholder=($('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')
- mark('layout',personal?0:1)
+ mark('frontLayout',layout.front==='personal'?0:1);mark('backLayout',personal?0:1)
+ $('frontLayout').classList.toggle('here',side===0);$('backLayout').classList.toggle('here',side!==0)
  ;[...$('steps').children].forEach((el,i)=>el.disabled=i!==0&&!photo)
  ranges.forEach(tint)
 
@@ -192,10 +194,9 @@ function drawShirt(){
  if(page!==2)return
  if(view.width!==768)view.width=768
  if(view.height!==856)view.height=856
- const personal=layout==='personal'
- // The personal front word is filled with an unclipped window of the artwork, so any letter shape works.
- if(personal&&side===0)artwork(band,settings(),photo,true,frontWindow(+$('logoShift').value))
- shirt(view,blank,art,q,side,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value,+$('brightness').value,{layout,word:personal?frontWord():'JAY SPACE',band:personal?band:null})
+ // The front word is filled with an unclipped window of the artwork, so it works with any back shape.
+ if(side===0)artwork(band,settings(),photo,true,frontWindow(+$('logoShift').value))
+ shirt(view,blank,art,q,side,+$('scale').value,$('maker').value,$('recipient').value,+$('logoShift').value,+$('brightness').value,{backLayout:layout.back,word:layout.front==='personal'?frontWord():'JAY SPACE',band})
 }
 $('brightness').oninput=$('logoShift').oninput=()=>{
  tint($('brightness'))
@@ -265,7 +266,8 @@ $('studio').onclick=()=>{
 }
 $('preview').onclick=()=>test(false);$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):checkout()
 buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
-buttons('layout',i=>{layout=i?'classic':'personal';render()})
+// Changing a side's layout turns the shirt to that side.
+for(const [id,key,to] of [['frontLayout','front',0],['backLayout','back',1]])buttons(id,i=>{const v=i?'classic':'personal';if(layout[key]!==v){layout[key]=v;side=to}render()})
 $('letter').oninput=e=>{e.target.value=[...e.target.value.replace(/[^\p{L}\p{M}]/gu,'')].slice(-1).join('').toLocaleUpperCase('de');render()}
 $('word').oninput=e=>{e.target.value=e.target.value.replace(/[^\p{L}\p{M}\p{N} .’'&-]/gu,'');drawShirt()}
 for(const id of ['energy','density','mix','scale'])$(id).oninput=render
@@ -329,7 +331,7 @@ async function acceptFile(id,f){
 function move(dir){
  if(!page)return
  if(page===1)style=(style+dir+4)%4
- else{const sides=layout==='personal'?3:2;side=(side+dir+sides)%sides}
+ else{const sides=layout.back==='personal'?3:2;side=(side+dir+sides)%sides}
  render()
  if(!low)view.animate?.([{opacity:.45,transform:'translateX('+dir*32+'px)'},{opacity:1,transform:'none'}],{duration:310})
 }
@@ -350,8 +352,8 @@ $('save').onclick=async()=>{
  const btn=$('save');btn.disabled=true
  try{
  $('info').textContent='Druckdaten werden vorbereitet …'
- const state={...settings(),points,lines:captions(),maker:$('maker').value,recipient:$('recipient').value,scale:+$('scale').value,shift:+$('logoShift').value,brightness:+$('brightness').value,layout,word:frontWord()}
- const personal=layout==='personal'
+ const state={...settings(),points,lines:captions(),maker:$('maker').value,recipient:$('recipient').value,scale:+$('scale').value,shift:+$('logoShift').value,brightness:+$('brightness').value,frontLayout:layout.front,backLayout:layout.back,word:frontWord()}
+ const personal=layout.back==='personal'
  const key=JSON.stringify(state)
  if(key!==savedKey||photo!==savedPhoto){
  let image
@@ -370,9 +372,8 @@ $('save').onclick=async()=>{
  const width=isBack?state.scale*.3:12,k=width*300/2.54/(isBack?480:250)
  c.width=Math.round(width*300/2.54);c.height=Math.ceil((isBack?684:46)*k)
  const g=c.getContext('2d');g.scale(k,k)
- if(isBack){g.translate(0,8);back(g,high,q,state.maker,state.recipient,state.layout)}
- else if(personal){const fill=canvas();fill.width=c.width;fill.height=Math.round(c.width*(140/3)/205);artwork(fill,state,photo,true,frontWindow(state.shift));front(g,null,state.shift,state.brightness,true,state.word,fill);fill.width=1}
- else front(g,high,state.shift,state.brightness,true)
+ if(isBack){g.translate(0,8);back(g,high,q,state.maker,state.recipient,state.backLayout)}
+ else{const fill=canvas();fill.width=c.width;fill.height=Math.round(c.width*(140/3)/205);artwork(fill,state,photo,true,frontWindow(state.shift));front(g,null,state.shift,state.brightness,true,state.frontLayout==='personal'?state.word:'JAY SPACE',fill);fill.width=1}
  if(a.href)URL.revokeObjectURL(a.href)
  a.href=URL.createObjectURL(await png300(c));c.width=1
  }
@@ -402,8 +403,10 @@ async function receive(){
  placement={zoom:s.zoom||1,px:s.px??s.focus/100,py:s.py??s.focus/100};photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
- // Memories saved before the layout switch existed were classic; a stored letter wins over the names.
- layout=s.layout==='personal'?'personal':'classic';letterOverride=typeof s.letter==='string'?[...s.letter].slice(0,2).join(''):'';$('word').value=typeof s.word==='string'?s.word.slice(0,20):''
+ // Memories saved before the layout switch existed were classic, later ones had one layout for both
+ // sides; a stored letter wins over the names.
+ const both=s.layout==='personal'?'personal':'classic',pick=v=>v==='personal'||v==='classic'?v:both
+ layout={front:pick(s.frontLayout),back:pick(s.backLayout)};letterOverride=typeof s.letter==='string'?[...s.letter].slice(0,2).join(''):'';$('word').value=typeof s.word==='string'?s.word.slice(0,20):''
  moments.forEach((row,i)=>row.querySelector('input').value=s.lines[i])
  $('dedication').textContent=['Memories made by '+(s.maker||'JAY SPACE'),'For '+(s.recipient||'You')].join('\n')
  await three

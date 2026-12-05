@@ -100,6 +100,53 @@ function anchorOf(paths){
  return [Math.round((spot%w+.5)*W/w),Math.round((Math.floor(spot/w)+.5)*H/h),Math.round(best*W/w)]
 }
 
+// The J's three bubbles as a template: [x, y, radius] relative to the biggest one.
+const TRIO=[[0,0,51],[80,73,30],[13,100,24]],GAP=14
+
+// Places the J's trio where the letter leaves the most room: the template turns in 45° steps,
+// mirrors and shrinks until all three bubbles keep GAP units from the letter and the frame.
+// Counters inside the letter do not count as room. Among placements of one size the trio nestles
+// closest to the letter and slightly prefers higher spots, like the J's.
+function bubbles(paths){
+ const w=240,h=285,u=W/w,ink=mask(paths,w,h),outer=new Uint8Array(w*h),stack=[]
+ const push=i=>{if(!ink[i]&&!outer[i]){outer[i]=1;stack.push(i)}}
+ for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}
+ for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+ while(stack.length){const i=stack.pop(),x=i%w,y=(i-x)/w;if(x)push(i-1);if(x<w-1)push(i+1);if(y)push(i-w);if(y<h-1)push(i+w)}
+ const free=distance(outer,w,h)
+ const room=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return -1;const i=Math.floor(y/u)*w+Math.floor(x/u);return outer[i]?free[i]*u-GAP:-1}
+ const turns=[]
+ for(let k=0;k<8;k++)for(const flip of [1,-1]){const c=Math.cos(k*Math.PI/4),s=Math.sin(k*Math.PI/4);turns.push(TRIO.map(([x,y,r])=>[flip*x*c-y*s,flip*x*s+y*c,r]))}
+ for(const scale of [1,.92,.84,.76,.68,.6,.53,.47,.42]){
+  let best=null
+  for(const t of turns)for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=4){
+   let slack=0,ok=true
+   for(const [dx,dy,r] of t){const left=room(x+dx*scale,y+dy*scale)-r*scale;if(left<0){ok=false;break}slack+=left}
+   if(!ok)continue
+   const score=slack+.08*(y+t.reduce((s,[,dy])=>s+dy*scale,0)/3)
+   if(!best||score<best[0])best=[score,t.map(([dx,dy,r])=>[x+dx*scale,y+dy*scale,r*scale])]
+  }
+  if(best)return {trio:best[1],scale}
+ }
+ return {trio:[],scale:0}
+}
+
+// Letter and trio form one composition like the J. A trio that fits a gap of the letter at 72 % of the
+// J's size stays there; otherwise the letter shrinks step by step until a trio of 82 % fits beside it.
+// Then both are centred and grown back to fill the frame.
+function compose(paths,{inside=.72,beside=.82,shrink=[1,.94,.88,.82,.76,.7]}={}){
+ for(const f of shrink){
+  const shrunk=f===1?paths:paths.map(p=>p.map(([x,y])=>[240+(x-240)*f,285+(y-285)*f]))
+  const {trio,scale}=bubbles(shrunk)
+  if(scale<(f===1?inside:beside)&&f>shrink.at(-1))continue
+  const pts=[...shrunk.flat(),...trio.flatMap(([x,y,r])=>[[x-r,y-r],[x+r,y+r]])]
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys)
+  const k=Math.min(456/(x1-x0),546/(y1-y0)),cx=(x0+x1)/2,cy=(y0+y1)/2
+  const at=([x,y])=>[Math.round(240+(x-cx)*k),Math.round(285+(y-cy)*k)]
+  return {paths:shrunk.map(p=>p.map(at)),bubbles:trio.map(([x,y,r])=>[...at([x,y]),Math.round(r*k)])}
+ }
+}
+
 // Per-letter tuning: S closes its lower counter at the default threshold.
 const tuning={S:{cut:.5,soft:15}}
 // Umlauts: the organic base letter sits lower, the dots become two bubbles like the J's.
@@ -107,10 +154,11 @@ const umlauts={Ä:'A',Ö:'O',Ü:'U'}
 
 export function organic(letter,o={}){
  if(umlauts[letter]){
-  const base=organic(umlauts[letter],{...o,box:[380,392],cy:330,seedLetter:letter})
+  const base=organic(umlauts[letter],{...o,box:[380,392],cy:330,seedLetter:letter,trio:false})
   const ring=(x,y,r)=>Array.from({length:12},(_,i)=>[Math.round(x+r*Math.cos(i*Math.PI/6)),Math.round(y+r*Math.sin(i*Math.PI/6))])
+  // The two umlaut dots are already bubbles, so umlauts get no trio on top.
   const paths=[...base.paths,ring(168,64,36),ring(316,60,31)]
-  return {paths,anchor:anchorOf(paths)}
+  return {paths,anchor:anchorOf(paths),bubbles:[]}
  }
  // box: the glyph's size before inflating; tall/wide: how far it may stretch to fill the frame.
  const {seed=7,stretch='normal',box=[380,470],cy=285,tall=1.5,wide=1.1,soft=20,warp=[[300,20],[120,5]],swell=.1,cut=.4,eps=.9}={...o,...tuning[letter]}
@@ -134,6 +182,8 @@ export function organic(letter,o={}){
   v[y*W+x]=sample(x+dx,y+dy)-(cut+swell*ns(x/170,y/170))
  }
  const loops=trace(v).filter(p=>Math.abs(area(p))>60)
- const paths=loops.map(p=>simplify(p,eps).map(([x,y])=>[Math.round(x),Math.round(y)]))
- return {paths,anchor:anchorOf(paths)}
+ const traced=loops.map(p=>simplify(p,eps).map(([x,y])=>[Math.round(x),Math.round(y)]))
+ if(o.trio===false)return {paths:traced,anchor:anchorOf(traced),bubbles:[]}
+ const {paths,bubbles:trio}=compose(traced,o)
+ return {paths,anchor:anchorOf(paths),bubbles:trio}
 }
