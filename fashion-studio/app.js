@@ -1,6 +1,6 @@
 import {exhibits,load,printSample} from './exhibits.js'
 import {gallery} from './gallery.js'
-import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=35'
+import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=36'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
@@ -14,7 +14,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code,anchor,frontWindow,label} from './design.js?v=34'
+import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=35'
 const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -26,7 +26,7 @@ let reading=null,profile=null,editions=[],position=0
 // and brand plus QR code move to the inside label. Classic keeps the J and the JAY SPACE wordmarks.
 let layout='personal',letterOverride='',artShape={letter:''}
 const firstLetter=name=>{const c=[...(name||'').trim()][0];return c?c.toLocaleUpperCase('de'):''}
-function initial(){return letterOverride||firstLetter($('recipient').value)||firstLetter($('maker').value)}
+function initial(){return letterKey(letterOverride||firstLetter($('recipient').value)||firstLetter($('maker').value))}
 function frontWord(){return ($('word').value.trim()||$('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')}
 function clearReading(){reading=null;profile=null;editions=[];position=remixes=0}
 function setMood(i){

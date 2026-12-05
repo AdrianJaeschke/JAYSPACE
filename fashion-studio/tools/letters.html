@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>JAY SPACE – organic initials</title>
+<style>@font-face{font-family:Archivo;src:url(../archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+body{background:#111;color:#ddd;font:13px/1.5 monospace;margin:24px}canvas{background:#efe8d8;margin:4px;width:96px}textarea{width:100%;height:120px}</style>
+<p>Generates the organic initials for the personal layout. Serve the fashion-studio folder, open this page,
+check the shapes, then replace the object in ../letters.js with the JSON below. The J is not generated:
+the studio keeps the original JAY SPACE J.</p>
+<div id="grid"></div><textarea id="out" readonly></textarea>
+<script type="module">
+import {organic,curve} from './organic.js'
+await document.fonts.load('900 24px Archivo')
+const out={}
+for(const letter of 'ABCDEFGHIKLMNOPQRSTUVWXYZÄÖÜ'){
+ const {paths,anchor}=organic(letter)
+ out[letter]={p:paths.map(p=>p.map(q=>q.join(',')).join(' ')).join('|'),a:anchor}
+ const c=document.createElement('canvas');c.width=480;c.height=570
+ const g=c.getContext('2d'),path=new Path2D();for(const p of paths)curve(path,p)
+ g.fillStyle='#1d1a16';g.fill(path,'evenodd');document.getElementById('grid').append(c)
+}
+window.result=out;document.getElementById('out').value=JSON.stringify(out)
+</script></html>
