@@ -1,9 +1,9 @@
-import {code,artwork} from './design.js?v=32'
-import {loadTrip} from './print.js'
+import {code,artwork} from './design.js?v=33'
+import {loadTrip,memoryId,memoryLink as valid} from './print.js'
+import {ORIGIN} from './config.js'
 const $=id=>document.getElementById(id)
 const hex=a=>Array.from(a,n=>n.toString(16).padStart(2,'0')).join('')
 const keyName='jay-vault-v1'
-const valid=/^#m=[a-f0-9]{32}\.[a-zA-Z0-9+/]{22}$/
 let ephemeral
 async function access(){
  let token=ephemeral
@@ -27,7 +27,7 @@ export async function archive(hash,state,source){
  const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data))
  const bytes=new Uint8Array(12+encrypted.length);bytes.set(iv);bytes.set(encrypted,12)
  let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192))
- const r=await fetch('/api/designs',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({id:hash.slice(3,35),data:btoa(str)})})
+ const r=await fetch('/api/designs',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({id:await memoryId(hash),data:btoa(str)})})
  if(!r.ok)throw Error('Archiv nicht verfügbar')
 }
 const status=text=>$('vaultStatus').textContent=text
@@ -38,7 +38,7 @@ function entry(s){
  if(!valid.test(s.hash))return
  const el=document.createElement('div');el.className='entry'
  el.innerHTML='<img alt=""><div><strong></strong><a target="_blank" rel="noopener">Öffnen ↗</a><button>Link kopieren</button><a download="JAY-SPACE-QR.png">QR-Code ↓</a></div><canvas></canvas>'
- const url=location.origin+'/'+s.hash,q=el.querySelector('canvas')
+ const url=ORIGIN+'/'+s.hash,q=el.querySelector('canvas')
  code(q,url)
  el.querySelector('img').src=s.thumb
  el.querySelector('strong').textContent=s.title+' · '+new Date(s.time).toLocaleDateString('de-DE')
@@ -69,7 +69,7 @@ export function setupVault(){
  const dialog=$('vault')
  $('collection').onclick=()=>{dialog.showModal();overview()}
  $('dismissVault').onclick=()=>dialog.close()
- $('backup').onclick=async()=>copy(location.origin+'/#designs='+(await access()).token)
+ $('backup').onclick=async()=>copy(ORIGIN+'/#designs='+(await access()).token)
  $('importTrip').onclick=async()=>{
  const input=window.prompt('Vollständigen JAY-SPACE-Link einfügen')
  if(!input)return

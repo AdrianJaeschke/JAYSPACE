@@ -1,4 +1,4 @@
-import {backCenter,artwork} from './design.js?v=32'
+import {backCenter,artwork} from './design.js?v=33'
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v))
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
 export function bounds(view,shirt=false,size=100){

@@ -1,19 +1,21 @@
 import {exhibits,load,printSample} from './exhibits.js'
 import {gallery} from './gallery.js'
-import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=33'
+import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=34'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
-import * as T from './three.module.min.js';
+import {ORIGIN} from './config.js'
+// three.js (~700 KB) only drives the playback, so it loads on demand instead of before the studio.
+let T=null,threeReady=null
 const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
 let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: reduce)').matches,r,scene,cam,path,tex=[],planes=[],colors=['#173cf4','#ffac0b','#f01379'],dirty=true;
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {backCenter,front,back,artwork,shirt,code} from './design.js?v=32'
-const blank=new Image();blank.src='./blank.png';await Promise.all([blank.decode(),document.fonts.load('900 24px Archivo').catch(()=>[])])
+import {front,back,artwork,shirt,code} from './design.js?v=33'
+const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
 let accent='',page=0,side=1,fabric=0,style=0,seed=1833,mediaSeed=1833,remixes=0,photo=null,audio=false,scan=false,busy=false,link='';
@@ -189,7 +191,7 @@ function drawDesign(publicMode){
  else artwork(art,s,publicMode?null:photo)
  let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
- link=location.origin+location.pathname+'#j='+token;code(q,link)
+ link=ORIGIN+'/#j='+token;code(q,link)
  pic=publicMode?null:photo
  base.dataset.key='';dirty=true;for(let x of tex)x.needsUpdate=true
 }
@@ -226,8 +228,10 @@ function openStudio(){
  play(false);player.pause();scan=false;edit.hidden=false;show(page)
  if(!returning||!portal(edit,true))journey.hidden=true
 }
-function test(publicMode){
- if(busy)return
+let loading3d=false
+async function test(publicMode){
+ if(busy||loading3d)return
+ if(!T){loading3d=true;setMessage('Animation wird geladen …');await loadThree();setMessage();loading3d=false}
  transition?.cancel?.();$('splash')?.remove()
  if(page===2&&side!==1){side=1;render()}
  scan=publicMode;drawDesign(scan);journey.hidden=false;startGraphics();player.pause()
@@ -294,7 +298,7 @@ async function acceptFile(id,f){
  clean();mix.value=100;photo=data.photo;points=[[.5,.22],[.5,.5],[.5,.78]];photoURL=null;mediaSeed=hash(data.list.join());colors=data.palette;$('focus').value=50
  try{points=suggest(photo,canvas());interpret()}catch(e){clearReading();console.warn('Bildanalyse nicht verfügbar',e)}
  }
- $('media').textContent=id==='file'?'Foto geladen · '+photo.width+' × '+photo.height:f.name;setMessage();show(0)
+ $('media').textContent=id==='file'?'Foto geladen · '+photo.width+' × '+photo.height:f.name;setMessage();show(0);loadThree()
  }catch(err){
  console.error(err)
  setMessage(id==='file'?phase+' · '+(err.name==='NotReadableError'?'Lade das Bild zuerst auf dein Gerät.':'Bitte JPEG oder PNG versuchen.'):'Bitte WAV oder MP3 versuchen.')
@@ -356,14 +360,18 @@ $('save').onclick=async()=>{
 let savedPhoto
 async function receive(){
  scan=true;edit.hidden=true;journey.hidden=false;$('intro').showModal();$('reveal').disabled=true
+ const three=loadThree()
  try{
  const s=await loadTrip(location.hash)
+ // Only an embedded photo may load here, never an address chosen by whoever created the link.
+ if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.image))throw Error('image')
  const im=new Image();im.src=s.image;await im.decode()
  placement={zoom:s.zoom||1,px:s.px??s.focus/100,py:s.py??s.focus/100};photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
  moments.forEach((row,i)=>row.querySelector('input').value=s.lines[i])
- $('dedication').textContent=['Made by '+(s.maker||'JAY SPACE'),'For '+(s.recipient||'You')].join('\n')
+ $('dedication').textContent=['Memories made by '+(s.maker||'JAY SPACE'),'For '+(s.recipient||'You')].join('\n')
+ await three
  $('reveal').disabled=false
  $('reveal').onclick=()=>{$('intro').close();scan=false;drawDesign(false);startGraphics();t=0;elapsed=0;update();play(true)}
  }catch{$('dedication').textContent='Erinnerung nicht verfügbar';$('reveal').disabled=false;$('reveal').textContent='Jetzt kreieren';$('reveal').onclick=()=>{$('intro').close();$('studio').click()}}
@@ -371,7 +379,7 @@ async function receive(){
 function init(){
  if(location.hash.startsWith('#m=')){receive();return}
  let match=location.hash.match(/^#j=(\d{1,10})\.([0123])\.(\d{1,3})\.(\d{1,3})\.([\da-f]{6})\.([\da-f]{6})\.([\da-f]{6})(?:\.([\da-f]{8}))?$/i)
- if(match){seed=Number(match[1])>>>0;mediaSeed=seed^hash('');style=+match[2];$('energy').value=match[3];$('density').value=match[4];if(match[8])profile=match[8].match(/../g).map(x=>parseInt(x,16));colors=match.slice(5,8).map(x=>'#'+x);scan=true;startGraphics();drawDesign(true);update();play(true)}
+ if(match){seed=Number(match[1])>>>0;mediaSeed=seed^hash('');style=+match[2];$('energy').value=match[3];$('density').value=match[4];if(match[8])profile=match[8].match(/../g).map(x=>parseInt(x,16));colors=match.slice(5,8).map(x=>'#'+x);scan=true;drawDesign(true);update();loadThree().then(()=>{startGraphics();play(true)})}
  else {sample(0);openStudio()}
 }
 function play(v){
@@ -403,16 +411,23 @@ const stages=[0,.375,.645,1];
 const parts=[[0,0,1440,1710],[160,220,275,275],[900,370,340,395],[295,1110,755,389]];let mats=[],last=0,elapsed=0,painted=-100;
 const printCanvas=canvas()
 printCanvas.width=480;printCanvas.height=570
-const printMap=new T.CanvasTexture(printCanvas)
-printMap.colorSpace=T.SRGBColorSpace
-printMap.wrapS=T.MirroredRepeatWrapping
+let printMap=null
+function loadThree(){
+ return threeReady??=import('./three.module.min.js').then(m=>{
+ T=m
+ printMap=new T.CanvasTexture(printCanvas)
+ printMap.colorSpace=T.SRGBColorSpace
+ printMap.wrapS=T.MirroredRepeatWrapping
+ shared.screenSize.value=new T.Vector2();shared.hit.value=new T.Vector2(.7,.5)
+ },e=>{threeReady=null;console.warn('3D nicht verfügbar',e)})
+}
 function refill(){
  const s=settings(),g=printCanvas.getContext('2d')
  g.fillStyle=s.palette[0];g.fillRect(0,0,480,570)
  pattern(g,{...s,profile:s.profile||[30,50,60,1]},null)
  printMap.needsUpdate=true
 }
-const shared={clock:{value:0},screenSize:{value:new T.Vector2()},hit:{value:new T.Vector2(.7,.5)},age:{value:10}};
+const shared={clock:{value:0},screenSize:{value:null},hit:{value:null},age:{value:10}};
 const wave=`uniform float clock,age;uniform vec2 screenSize,hit;
 float ripple(){
 vec2 d=(gl_FragCoord.xy-hit*screenSize)/screenSize.y;
@@ -420,12 +435,12 @@ float x=length(d)-age*.53;
 return sin(58.*x)*exp(-abs(x)*9.-age*1.55)*smoothstep(0.,.09,age);
 }
 `;
-function pulse(e){if(low||!edit.hidden)return;shared.hit.value.set(e.clientX/innerWidth,1-e.clientY/innerHeight);shared.age.value=0;dirty=true}
+function pulse(e){if(low||!edit.hidden||!shared.hit.value)return;shared.hit.value.set(e.clientX/innerWidth,1-e.clientY/innerHeight);shared.age.value=0;dirty=true}
 document.querySelector('main').addEventListener('pointerdown',pulse);
 document.querySelector('main').addEventListener('pointermove',e=>{if(e.buttons&&shared.age.value>.32)pulse(e)});
 
-let started=false;function startGraphics(){if(started)return refill();started=true;try{
-r=new T.WebGLRenderer({alpha:true,antialias:true});base.after(r.domElement);base.style.display='none';
+let started=false;function startGraphics(){if(started)return r&&refill();if(!T){base.style.display='block';return}started=true;try{
+r=new T.WebGLRenderer({alpha:true,antialias:true});$('fallback')?.remove();base.after(r.domElement);base.style.display='none';
 scene=new T.Scene();cam=new T.PerspectiveCamera(50,1,.1,65);
 path=new T.CatmullRomCurve3([[0,0,6],[1.2,.45,-2],[-.9,-.35,-8],[0,0,-16]].map(p=>new T.Vector3(...p)));
 printMap.anisotropy=Math.min(4,r.capabilities.getMaxAnisotropy())

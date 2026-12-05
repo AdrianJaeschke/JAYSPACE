@@ -1,4 +1,5 @@
-import {artwork,shirt,code} from './design.js?v=32'
+import {artwork,shirt,code} from './design.js?v=33'
+import {ORIGIN} from './config.js'
 const entries=[
  ['1502680390469-be75c86b636f','Sog','#1136dd','#68f6d1','#ff583a',.54,.48],
  ['1470229722913-7c0e2dbbafd3','Zugabe','#f75120','#431527','#ffcd60',.49,.5],
@@ -40,7 +41,7 @@ export function printSample(c,item){
 export function mockup(item,blank){
  const art=canvas(1440,1710),q=canvas(1,1),tee=canvas(768,856)
  printSample(art,item)
- code(q,location.origin+'/#gallery/'+(exhibits.indexOf(item)+1))
+ code(q,ORIGIN+'/#gallery/'+(exhibits.indexOf(item)+1))
  shirt(tee,blank,art,q,1,97,'','')
  const reduced=canvas(480,570);reduced.getContext('2d').drawImage(art,0,0,480,570)
  art.width=1

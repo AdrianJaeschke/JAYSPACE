@@ -24,34 +24,14 @@ export function artwork(c,s,photo,full=false){
  }
  g.restore()
 }
-let silhouette
-function matte(base){
- if(silhouette)return silhouette
- const c=document.createElement('canvas');c.width=1536;c.height=1024
- const g=c.getContext('2d');g.drawImage(base,0,0,c.width,c.height)
- const im=g.getImageData(0,0,c.width,c.height),d=im.data
- const queue=new Int32Array(d.length/4);let end=0
- function visit(i){
- if(i<0||i>=queue.length||!d[i*4+3])return
- const j=i*4
- if(d[j]+d[j+1]+d[j+2]>584)return
- d[j+3]=0;queue[end++]=i
- }
- for(let i=0;i<1536;i++){visit(i);visit(i+1536*1023)}
- for(let i=0;i<1024;i++){visit(i*1536);visit(i*1536+767);visit(i*1536+1535)}
- for(let k=0;k<end;k++){let i=queue[k];visit(i-1);visit(i+1);visit(i-1536);visit(i+1536)}
- for(let y=120;y<912;y++)for(const start of [0,768]){let l=start,r=start+767;const alpha=x=>(y*1536+x)*4+3;while(l<r&&!d[alpha(l)])l++;while(r>l&&!d[alpha(r)])r--;for(let x=l;x<=r;x++)d[alpha(x)]=255}
- g.putImageData(im,0,0);silhouette=c;return c
-}
 // Keep the top wordmark clear of the collar at larger print sizes.
 export function backCenter(size){return Math.max(484-570*.15*size*.0091,158+321*size*.0091)}
 let badge
 export function shirt(c,base,art,q,side,size,maker="",recipient="",logoShift=50,brightness=100){
  const g=c.getContext('2d')
  g.clearRect(0,0,768,856)
- const x=side?768:0
- try{g.drawImage(matte(base),x,76,768,856,0,0,768,856)}
- catch{g.drawImage(base,x,76,768,856,0,0,768,856)}
+ // blank.webp holds both shirt sides (front | back, 1536 × 1024) already cut out on transparency.
+ g.drawImage(base,side?768:0,76,768,856,0,0,768,856)
  if(side){
   g.save()
   g.translate(384,backCenter(size)-76);g.scale(size*.0091,size*.0091);g.translate(-240,-285)
@@ -86,7 +66,7 @@ export function back(g,art,q,maker,recipient){
  const m=g.measureText('JAY SPACE'),scale=cap/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)
  g.save();g.translate(240,570*.45);g.rotate(Math.PI/2);g.scale(scale,scale)
  g.fillText('JAY SPACE',0,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);g.restore()
- const lines=[maker&&'MADE BY '+maker,recipient&&'FOR '+recipient].filter(Boolean)
+ const lines=[maker&&'MEMORIES MADE BY '+maker,recipient&&'FOR '+recipient].filter(Boolean)
  g.font='900 17px Archivo, sans-serif'
  lines.forEach((line,i)=>g.fillText(line.toUpperCase(),240,588+i*20,420))
  g.imageSmoothingEnabled=false

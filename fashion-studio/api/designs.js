@@ -1,4 +1,4 @@
-import {put,list,get} from '@vercel/blob'
+import {put,list,get,head} from '@vercel/blob'
 import {createHash} from 'node:crypto'
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
@@ -11,8 +11,10 @@ export default async function handler(req,res){
  const {id,data}=req.body||{}
  if(!/^[a-f0-9]{32}$/.test(id)||typeof data!=='string'||data.length>160000||!data.length||!/^[A-Za-z0-9+/=]+$/.test(data))return res.status(400).end()
  const path=prefix+id
- const existing=await list({prefix:path,limit:1})
- if(!existing.blobs.length)await put(path,data,{access:'private',contentType:'text/plain',addRandomSuffix:false})
+ // Saving the same design twice is fine: put() refuses to overwrite, and an existing entry counts as saved.
+ // This skips the list() call each save used to cost.
+ try{await put(path,data,{access:'private',contentType:'text/plain',addRandomSuffix:false})}
+ catch(e){try{await head(path)}catch{throw e}}
  return res.status(201).json({id})
  }
  if(req.method!=='GET')return res.status(405).end()
