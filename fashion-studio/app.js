@@ -26,7 +26,9 @@ let reading=null,profile=null,editions=[],position=0
 // and brand plus QR code move to the inside label. Classic keeps the J and the JAY SPACE wordmarks.
 let layout='personal',letterOverride='',artShape={letter:''}
 const firstLetter=name=>{const c=[...(name||'').trim()][0];return c?c.toLocaleUpperCase('de'):''}
-function initial(){return letterKey(letterOverride||firstLetter($('recipient').value)||firstLetter($('maker').value))}
+// The letter field wins; left empty, the initial comes from the recipient, then the maker, else the J.
+const autoLetter=()=>letterKey(firstLetter($('recipient').value)||firstLetter($('maker').value))
+function initial(){return letterOverride?letterKey(letterOverride):$('letter').value?letterKey($('letter').value):autoLetter()}
 function frontWord(){return ($('word').value.trim()||$('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')}
 function clearReading(){reading=null;profile=null;editions=[];position=remixes=0}
 function setMood(i){
@@ -142,7 +144,7 @@ function revealPhoto(image){
 
 function reset(){
  $('brightness').value=100; $('logoShift').value=50
- $('maker').value=$('recipient').value=$('word').value=''
+ $('maker').value=$('recipient').value=$('word').value=$('letter').value=''
  if(busy)return
  clean();mediaSeed=1833;style=0;colors=defaults.slice()
  $('media').textContent='Freies Muster'
@@ -160,6 +162,7 @@ function render(){
  $('lightRow').hidden=$('logoRow').hidden=side!==0
  $('sizeRow').hidden=side!==1
  $('wordRow').hidden=side!==0||!personal;$('labelNote').hidden=side!==2
+ $('letterRow').hidden=$('letterHint').hidden=!personal;$('letter').placeholder=autoLetter()||'J'
  $('word').placeholder=($('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')
  mark('layout',personal?0:1)
  ;[...$('steps').children].forEach((el,i)=>el.disabled=i!==0&&!photo)
@@ -263,6 +266,7 @@ $('studio').onclick=()=>{
 $('preview').onclick=()=>test(false);$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):checkout()
 buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
 buttons('layout',i=>{layout=i?'classic':'personal';render()})
+$('letter').oninput=e=>{e.target.value=[...e.target.value.replace(/[^\p{L}\p{M}]/gu,'')].slice(-1).join('').toLocaleUpperCase('de');render()}
 $('word').oninput=e=>{e.target.value=e.target.value.replace(/[^\p{L}\p{M}\p{N} .’'&-]/gu,'');drawShirt()}
 for(const id of ['energy','density','mix','scale'])$(id).oninput=render
 $('focus').oninput=()=>{placement.px=placement.py=+$('focus').value/100;render()}

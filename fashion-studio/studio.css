@@ -216,3 +216,9 @@ main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
 #edit #word{width:150px;min-width:0;font:800 18px Archivo,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-align:center;background:none;border:0;border-bottom:1px solid #666;border-radius:0;color:#fff;padding:4px 2px}
 #edit #word:focus,#edit #word:focus-visible{outline:none;border-bottom-color:#fff}
 #edit #word::placeholder{color:#666}
+#edit #letterRow{display:flex;width:fit-content;margin:0 auto;gap:10px;font-size:13px;color:var(--muted);padding:0}
+#edit #letterRow:focus-within{outline:none}
+#edit #letter{width:58px;font:900 26px Archivo,sans-serif;text-align:center;text-transform:uppercase;background:none;border:0;border-bottom:1px solid #bbb;border-radius:0;color:var(--ink);padding:0 2px}
+#edit #letter:focus,#edit #letter:focus-visible{outline:none;border-bottom-color:var(--blue)}
+#edit #letter::placeholder{color:#b5b3ad}
+#edit #letterHint{margin:0 0 6px}

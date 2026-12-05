@@ -29,7 +29,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
 <div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.webp" alt=""><header><b>JAY SPACE</b><div class="journeyActions"><button id="studio">Jetzt kreieren</button><button hidden id="go">Noch einmal</button></div></header><section><h1 id="title">Moment</h1><p id="desc"></p></section></main>
-<link rel="stylesheet" href="studio.css?v=37">
+<link rel="stylesheet" href="studio.css?v=38">
 <div id="edit" hidden><nav><b>JAY SPACE</b></nav>
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
@@ -48,6 +48,8 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button></div>
 <div class="row" id="inks"><input type="color" aria-label="Erste Farbe"><input type="color" aria-label="Zweite Farbe"><input type="color" aria-label="Dritte Farbe"></div>
 <div hidden class="row" id="editions"><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
+<label id="letterRow" hidden>Buchstabe <input id="letter" maxlength="2" autocomplete="off" autocapitalize="characters" aria-describedby="letterHint"></label>
+<p id="letterHint" class="hint" hidden>Leer lassen: Anfangsbuchstabe von „For“.</p>
 <label class="wordRange"><span>Bewegung</span><input type="range" id="energy" value="60"></label>
 <label class="wordRange"><span>Dichte</span><input type="range" id="density" value="48"></label>
 <label class="wordRange" id="mixrow"><span>Fotoanteil</span><input type="range" id="mix" value="38"></label>
@@ -84,4 +86,4 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div class="triptych"><figure><div id="photoSlot"></div><figcaption>FOTO</figcaption></figure><figure><div id="artSlot"></div><figcaption>ARTWORK</figcaption></figure><figure><div id="teeSlot"></div><figcaption>SHIRT</figcaption></figure></div>
 <button id="piecePrev" aria-label="Vorheriges Motiv">←</button><button id="pieceNext" aria-label="Nächstes Motiv">→</button><a id="credit" target="_blank" rel="noopener">Originalfoto auf Unsplash ↗</a></div>
 </dialog>
-<script type="module" src="./app.js?v=39"></script></html>
+<script type="module" src="./app.js?v=40"></script></html>
