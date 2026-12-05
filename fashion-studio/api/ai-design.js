@@ -7,6 +7,8 @@ import {clean} from '../ai-spec.js'
 const MODEL='anthropic/claude-sonnet-5.5'
 const SYSTEM=`You are the art director of JAY SPACE, a studio that turns a shared memory into a one-of-a-kind T-shirt print. Someone is making a shirt for a person they love. You get a short profile of that person, optional milestones of their story and a summary of the photo they chose. Compose an abstract pattern that could only belong to this person.
 
+The input: profile.energy (0 quiet to 100 loud) and profile.chaos (0 orderly to 100 chaotic), three words for the person, their place, their sound and season, all written by the giver; short milestones of their story; the photo's palette, its light, contrast, detail and saturation from 0 to 100 and a description of its lines; and a random variation number.
+
 The pattern fills a large organic letter on the back of the shirt, about 28 cm wide. A renderer draws it from layers, bottom to top, on a 480 × 570 canvas. The person's photo lies under all layers: sparse layers (dots, strokes, narrow rays, a few blobs) and "reveal" let it show through.
 
 Answer with one JSON object and nothing else:
@@ -44,7 +46,7 @@ const pct=v=>Number.isFinite(+v)&&v!==''&&v!==null?Math.max(0,Math.min(100,Math.
 function read(body){
  const p=body?.profile||{},photo=body?.photo||{}
  return {
-  profile:{energy:pct(p.energy),order:pct(p.order),words:text(p.words,60),place:text(p.place,60),sound:text(p.sound,60),season:SEASONS.includes(p.season)?p.season:''},
+  profile:{energy:pct(p.energy),chaos:pct(p.chaos),words:text(p.words,60),place:text(p.place,60),sound:text(p.sound,60),season:SEASONS.includes(p.season)?p.season:''},
   milestones:(Array.isArray(body?.milestones)?body.milestones:[]).slice(0,3).map(m=>text(m,100)).filter(Boolean),
   photo:{palette:(Array.isArray(photo.palette)?photo.palette:[]).filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)).slice(0,3),
    light:pct(photo.light),contrast:pct(photo.contrast),detail:pct(photo.detail),saturation:pct(photo.saturation),description:text(photo.description,80)}
@@ -75,7 +77,7 @@ function busy(ip){
  return list.length>20
 }
 
-const SAMPLE={profile:{energy:82,order:25,words:'mutig, warm, chaotisch',place:'Ostsee bei Nacht',sound:'Jazz und Vinyl',season:'Herbst'},
+const SAMPLE={profile:{energy:82,chaos:75,words:'mutig, warm, chaotisch',place:'Ostsee bei Nacht',sound:'Jazz und Vinyl',season:'Herbst'},
  milestones:['Das erste Lagerfeuer','Umzug nach Hamburg'],photo:{palette:['#2a3b4c','#c98b5e','#e8dcc8'],light:38,contrast:62,detail:55,saturation:31,description:'Diagonale Linien · feine Texturen · mittlerer Kontrast'}}
 
 export default async function handler(req,res){

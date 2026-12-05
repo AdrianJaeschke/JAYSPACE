@@ -1,12 +1,13 @@
 import {exhibits,load,printSample} from './exhibits.js'
 import {gallery} from './gallery.js'
-import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=37'
+import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=38'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import {ORIGIN} from './config.js'
+import {clean as cleanSpec,unique} from './ai-spec.js'
 // three.js (~700 KB) only drives the playback, so it loads on demand instead of before the studio.
 let T=null,threeReady=null
 const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
@@ -14,7 +15,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=36'
+import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=37'
 const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -26,11 +27,13 @@ let reading=null,profile=null,editions=[],position=0
 // a personal back takes the recipient's initial, and brand plus QR code move to the inside label.
 // Classic keeps the J and the JAY SPACE wordmarks on that side.
 let layout={front:'personal',back:'personal'},letterOverride='',artShape={letter:''}
+// AI Unikat (style 4): a pattern spec composed by the AI art director from the profiler's answers.
+let aiSpec=null,asking=false,answered=false,season=''
 const firstLetter=name=>{const c=[...(name||'').trim()][0];return c?c.toLocaleUpperCase('de'):''}
 // The letter field wins; left empty, the initial comes from the recipient, then the maker, else the J.
 const autoLetter=()=>letterKey(firstLetter($('recipient').value)||firstLetter($('maker').value))
 function initial(){return letterOverride?letterKey(letterOverride):$('letter').value?letterKey($('letter').value):autoLetter()}
-function frontWord(){return ($('word').value.trim()||$('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')}
+function frontWord(){return ($('word').value.trim()||(style===4&&aiSpec?.word)||$('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')}
 function clearReading(){reading=null;profile=null;editions=[];position=remixes=0}
 function setMood(i){
  const [power,size]=[[16,18],[38,31],[72,56],[88,71],[26,46],[48,35]][i]
@@ -47,16 +50,16 @@ function interpret(){
  setMood(reading.mood)
 }
 let placement={zoom:1.12,px:.5,py:.5}
-function capture(){return {placement:{...placement},style,remixes,profile:profile?.slice(),colors:colors.slice(),values:['energy','density','mix','focus'].map(k=>$(k).value)}}
+function capture(){return {placement:{...placement},style,remixes,profile:profile?.slice(),colors:colors.slice(),ai:aiSpec,values:['energy','density','mix','focus'].map(k=>$(k).value)}}
 function restore(i){
  if(i<0||i>=editions.length)return
  editions[position]=capture();position=i
- let v=editions[i];placement={...v.placement};style=v.style;remixes=v.remixes;colors=v.colors.slice();profile=v.profile?.slice()
+ let v=editions[i];placement={...v.placement};style=v.style;remixes=v.remixes;colors=v.colors.slice();profile=v.profile?.slice();aiSpec=v.ai||null
  ;['energy','density','mix','focus'].forEach((k,j)=>$(k).value=v.values[j]);render()
 }
 $('undo').onclick=()=>restore(position-1)
 $('redo').onclick=()=>restore(position+1)
-function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout.back==='personal'?initial():''}}
+function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout.back==='personal'?initial():'',ai:style===4&&aiSpec?aiSpec:undefined}}
 function mark(id,n){$(id).querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){$(id).querySelectorAll('button').forEach((b,i)=>b.onclick=()=>fn(i))}
 function show(n){stopFlight();const fly=page===0&&n===1&&photo&&!low;bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();if(fly)flight(view,photo,settings())}
@@ -164,7 +167,11 @@ function render(){
  $('sizeRow').hidden=side!==1
  $('wordRow').hidden=side!==0||layout.front!=='personal';$('labelNote').hidden=side!==2
  $('letterRow').hidden=$('letterHint').hidden=!personal;$('letter').placeholder=autoLetter()||'J'
- $('word').placeholder=($('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')
+ $('word').placeholder=((style===4&&aiSpec?.word)||$('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')
+ const unikat=style===4&&!!aiSpec
+ $('aiStart').hidden=!!aiSpec||!photo;$('aiNote').hidden=!unikat
+ if(unikat){$('aiTitle').textContent=aiSpec.title||'Dein Unikat';$('aiReading').textContent=aiSpec.reading;$('aiCode').textContent='UNIKAT '+unique(aiSpec)}
+ $('remix').textContent=asking?'AI gestaltet …':unikat?'Neues Unikat ↻':'Neues Muster ↻';$('stage').classList.toggle('thinking',asking)
  mark('frontLayout',layout.front==='personal'?0:1);mark('backLayout',personal?0:1)
  $('frontLayout').classList.toggle('here',side===0);$('backLayout').classList.toggle('here',side!==0)
  ;[...$('steps').children].forEach((el,i)=>el.disabled=i!==0&&!photo)
@@ -208,7 +215,7 @@ function drawDesign(publicMode){
  const s=settings();
  if(!photo&&!scan&&!publicMode&&page===0){printSample(art,exhibits[look]);artShape={letter:''}}
  else {artwork(art,s,publicMode?null:photo);artShape={letter:s.letter}}
- let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
+ let token=[seed,Math.min(style,3),s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
  link=ORIGIN+'/#j='+token;code(q,link)
  pic=publicMode?null:photo
@@ -265,7 +272,7 @@ $('studio').onclick=()=>{
  $('file').value='';$('file').click()
 }
 $('preview').onclick=()=>test(false);$('prev').onclick=()=>show(page-1);$('next').onclick=()=>page<2?show(page+1):checkout()
-buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{style=i;render()})
+buttons('fabric',i=>{fabric=i;render()});buttons('styles',i=>{if(i===4&&!aiSpec){openProfiler();return}style=i;render()})
 // Changing a side's layout turns the shirt to that side.
 for(const [id,key,to] of [['frontLayout','front',0],['backLayout','back',1]])buttons(id,i=>{const v=i?'classic':'personal';if(layout[key]!==v){layout[key]=v;side=to}render()})
 $('letter').oninput=e=>{e.target.value=[...e.target.value.replace(/[^\p{L}\p{M}]/gu,'')].slice(-1).join('').toLocaleUpperCase('de');render()}
@@ -283,13 +290,47 @@ bindGestures(view,()=>page===1&&photo?{photo,...placement}:null,p=>{
 })
 inks.forEach((v,i)=>v.oninput=()=>{colors[i]=v.value;render()})
 $('remix').onclick=()=>{
+ if(asking)return
+ // In the Unikat style the button asks the AI again with the same answers: a new design every time.
+ if(style===4&&aiSpec){answered?compose():openProfiler();return}
  editions[position]=capture();editions.length=position+1
  remixes=crypto.getRandomValues(new Uint32Array(1))[0]
  style=(style+1+remixes%3)%4
  if(!profile)profile=[remixes%180,45,64,2]
  editions.push(capture());position++;render()
 }
-function clean(){placement={zoom:1.12,px:.5,py:.5};clearReading();points=[];selected=0;letterOverride='';for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
+// Profiler: a few answers about the person, sent with the milestones and the photo's colour reading.
+function openProfiler(){
+ const name=$('recipient').value.trim()
+ $('profilerTitle').textContent=name?'Erzähl der AI von '+name:'Erzähl der AI, für wen es ist'
+ if(!asking)$('aiStatus').textContent='';$('profiler').showModal()
+}
+$('aiStart').onclick=$('aiEdit').onclick=openProfiler
+$('closeProfiler').onclick=()=>$('profiler').close()
+const seasons=['Frühling','Sommer','Herbst','Winter']
+buttons('pSeason',i=>{season=season===seasons[i]?'':seasons[i];mark('pSeason',seasons.indexOf(season))})
+$('compose').onclick=()=>compose()
+async function compose(){
+ if(asking)return
+ const status=$('aiStatus')
+ const body={profile:{energy:+$('pEnergy').value,chaos:+$('pChaos').value,words:$('pWords').value,place:$('pPlace').value,sound:$('pSound').value,season},
+  milestones:captions().filter(Boolean),
+  photo:reading?{palette:reading.palette,light:reading.light,contrast:reading.contrast,detail:reading.detail,saturation:Math.round(reading.saturation*100),description:reading.description}:{palette:colors}}
+ asking=answered=true;$('compose').disabled=true;status.textContent='Die AI gestaltet dein Unikat …';render()
+ try{
+  const r=await fetch('/api/ai-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const json=await r.json().catch(()=>({})),spec=r.ok?cleanSpec(json.spec):null
+  if(!spec)throw Error(typeof json.error==='string'?json.error.slice(0,90):'Die AI ist gerade nicht erreichbar.')
+  editions[position]=capture();editions.length=position+1
+  aiSpec=spec;style=4;colors=spec.palette.slice(0,3)
+  editions.push(capture());position++
+  status.textContent='';if($('profiler').open)$('profiler').close()
+ }catch(e){
+  status.textContent=e instanceof TypeError?'Keine Verbindung. Bitte gleich nochmal versuchen.':e.message
+  if(!$('profiler').open)$('profiler').showModal()
+ }finally{asking=false;$('compose').disabled=false;render()}
+}
+function clean(){placement={zoom:1.12,px:.5,py:.5};clearReading();points=[];selected=0;letterOverride='';aiSpec=null;for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
  player.pause();player.removeAttribute('src');player.load();player.hidden=true;audio=false;photo=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;remixes=0
 }
 $('reset').onclick=reset
@@ -330,7 +371,8 @@ async function acceptFile(id,f){
 }
 function move(dir){
  if(!page)return
- if(page===1)style=(style+dir+4)%4
+ // The arrows also reach the Unikat once the AI has composed one.
+ if(page===1){const n=aiSpec?5:4;style=(Math.min(style,n-1)+dir+n)%n}
  else{const sides=layout.back==='personal'?3:2;side=(side+dir+sides)%sides}
  render()
  if(!low)view.animate?.([{opacity:.45,transform:'translateX('+dir*32+'px)'},{opacity:1,transform:'none'}],{duration:310})
@@ -401,6 +443,8 @@ async function receive(){
  if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.image))throw Error('image')
  const im=new Image();im.src=s.image;await im.decode()
  placement={zoom:s.zoom||1,px:s.px??s.focus/100,py:s.py??s.focus/100};photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
+ // An AI Unikat travels as its spec; a spec that does not pass the checks falls back to Flow.
+ aiSpec=cleanSpec(s.ai);if(style===4&&!aiSpec)style=0
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
  // Memories saved before the layout switch existed were classic, later ones had one layout for both

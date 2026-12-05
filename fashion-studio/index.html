@@ -29,7 +29,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 @media(max-width:700px){h1{font-size:15vw}main:after{background:linear-gradient(#05031cca,transparent 55%,#05031cbb)}section{top:13%}}
 </style>
 <div id="splash"><b>JAY SPACE</b></div><main><img id="still" src="blank.webp" alt=""><header><b>JAY SPACE</b><div class="journeyActions"><button id="studio">Jetzt kreieren</button><button hidden id="go">Noch einmal</button></div></header><section><h1 id="title">Moment</h1><p id="desc"></p></section></main>
-<link rel="stylesheet" href="studio.css?v=39">
+<link rel="stylesheet" href="studio.css?v=40">
 <div id="edit" hidden><nav><b>JAY SPACE</b></nav>
 <div id="work"><div id="stage"><button id="left" aria-label="Vorherige Ansicht">‹</button><button id="right" aria-label="Nächste Ansicht">›</button><canvas aria-label="Live-Vorschau" id="view" width="900" height="1060"></canvas></div>
 <article>
@@ -45,7 +45,9 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <p class="hint"></p></div>
 <div class="page" hidden><small>02 / 03</small><h2>Dein Muster</h2>
 
-<button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button></div>
+<button hidden id="accent">Akzentfarbe übernehmen</button><div id="styles" class="row"><button>Flow</button><button>Echo</button><button>Raster</button><button>Puls</button><button>Unikat ✦</button></div>
+<button id="aiStart">✦ AI-Unikat gestalten</button>
+<div id="aiNote" hidden><b id="aiTitle"></b><p id="aiReading"></p><span id="aiCode"></span><button id="aiEdit">Profiler ändern</button></div>
 <div class="row" id="inks"><input type="color" aria-label="Erste Farbe"><input type="color" aria-label="Zweite Farbe"><input type="color" aria-label="Dritte Farbe"></div>
 <div hidden class="row" id="editions"><button id="undo" aria-label="Vorheriger Entwurf">←</button><button id="redo" aria-label="Nächster Entwurf">→</button></div>
 <label id="letterRow" hidden>Buchstabe <input id="letter" maxlength="2" autocomplete="off" autocapitalize="characters" aria-describedby="letterHint"></label>
@@ -71,6 +73,7 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 </div>
 <dialog id="cropDialog"><form method="dialog"><canvas width="720" height="720"></canvas><input type="range" min="100" max="1000" aria-label="Zoom"><div><button value="cancel">Abbrechen</button><button value="ok">Übernehmen</button></div></form></dialog>
 <dialog id="vault"><button id="dismissVault" aria-label="Schließen">×</button><h2>Meine Designs</h2><p>Privater Zugang auf diesem Gerät. Sichere den Zugang für andere Geräte und behalte ihn für dich.</p><div class="vaultTools"><button id="backup">Zugang kopieren</button><button id="importTrip">Design per Link hinzufügen</button></div><p id="vaultStatus" role="status"></p><div id="entries"></div></dialog><dialog id="checkout"><button id="closeOrder" aria-label="Zurück">←</button><h2>Druckdaten</h2><p id="info">Foto, Texte und Einstellungen werden verschlüsselt gespeichert. Alle mit dem QR-Code oder Link können deine Erinnerung ansehen.</p><button id="save">Speichern &amp; QR-Code erstellen</button><div id="downloads" hidden><button id="collection">Meine Designs</button><a id="frontFile" download="JAY-SPACE-Front.png">Vorderseite ↓</a><a id="backFile" download="JAY-SPACE-Back.png">Rückseite ↓</a><a id="labelFile" download="JAY-SPACE-Label.png" hidden>Label innen ↓</a><a id="trip" target="_blank" rel="noopener">Erinnerung öffnen ↗</a></div></dialog>
+<dialog id="profiler" aria-labelledby="profilerTitle"><button id="closeProfiler" aria-label="Schließen">×</button><small>AI-UNIKAT · PROFILER</small><h2 id="profilerTitle">Erzähl der AI von ihr</h2><label class="scale"><span>leise</span><input type="range" id="pEnergy" value="55" aria-label="Leise oder laut"><span>laut</span></label><label class="scale"><span>ordentlich</span><input type="range" id="pChaos" value="45" aria-label="Ordentlich oder chaotisch"><span>chaotisch</span></label><label>Drei Worte <input id="pWords" maxlength="60" autocomplete="off" placeholder="mutig, warm, verplant"></label><label>Euer Ort <input id="pPlace" maxlength="60" autocomplete="off" placeholder="Ostsee bei Nacht"></label><label>Ihr Sound <input id="pSound" maxlength="60" autocomplete="off" placeholder="Jazz, Techno, Vogelzwitschern"></label><div id="pSeason" class="row" role="group" aria-label="Jahreszeit"><button>Frühling</button><button>Sommer</button><button>Herbst</button><button>Winter</button></div><p class="hint">Die AI bekommt nur diese Antworten, deine Meilensteine und die Farben deines Fotos. Namen und das Foto selbst bekommt sie nicht.</p><button id="compose">Unikat gestalten ✦</button><p id="aiStatus" role="status"></p></dialog>
 <dialog id="intro"><b>JAY SPACE</b><h2 id="dedication">Deine Erinnerung</h2><button id="reveal">Reveal</button></dialog>
 <link rel="stylesheet" href="/gallery.css">
 <dialog id="galleryRoom" aria-label="Begehbare Galerie">
@@ -86,4 +89,4 @@ header,footer,section{z-index:1}main canvas{touch-action:manipulation}
 <div class="triptych"><figure><div id="photoSlot"></div><figcaption>FOTO</figcaption></figure><figure><div id="artSlot"></div><figcaption>ARTWORK</figcaption></figure><figure><div id="teeSlot"></div><figcaption>SHIRT</figcaption></figure></div>
 <button id="piecePrev" aria-label="Vorheriges Motiv">←</button><button id="pieceNext" aria-label="Nächstes Motiv">→</button><a id="credit" target="_blank" rel="noopener">Originalfoto auf Unsplash ↗</a></div>
 </dialog>
-<script type="module" src="./app.js?v=41"></script></html>
+<script type="module" src="./app.js?v=42"></script></html>

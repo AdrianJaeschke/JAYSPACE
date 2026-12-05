@@ -225,3 +225,32 @@ main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
 #edit #letter:focus,#edit #letter:focus-visible{outline:none;border-bottom-color:var(--blue)}
 #edit #letter::placeholder{color:#b5b3ad}
 #edit #letterHint{margin:0 0 6px}
+/* AI Unikat: entry button, the AI's reading of the person, the profiler dialog. */
+#edit #aiStart{display:flex;margin:2px auto 12px;padding:11px 22px;border-radius:40px;background:linear-gradient(90deg,#203cf1,#8a2be2);color:#fff;font:800 14px Archivo,Arial;letter-spacing:.01em}
+#edit #aiStart:hover{color:#fff;filter:brightness(1.12)}
+#edit #aiStart[hidden],#edit #aiNote[hidden]{display:none}
+#edit #aiNote{max-width:420px;margin:0 auto 10px;text-align:center}
+#edit #aiNote b{display:block;font:900 19px/1.15 Archivo,Arial;letter-spacing:-.015em}
+#edit #aiNote p{margin:5px 0 2px;font-size:13px;line-height:1.45;color:var(--muted)}
+#edit #aiNote #aiCode{font:600 10px monospace;letter-spacing:.12em;color:var(--muted)}
+#edit #aiNote button{font-size:12px;color:var(--blue);padding:4px 0 4px 12px;text-decoration:underline;text-underline-offset:3px}
+#edit #stage.thinking #view{animation:thinking 1.1s ease-in-out infinite alternate}
+@keyframes thinking{to{opacity:.5;filter:saturate(.4) blur(1px)}}
+#profiler{width:min(92vw,460px);max-height:92dvh;overflow:auto;color:#fff;background:#090909;padding:22px 24px 18px;text-align:left}
+#profiler small{font:600 11px monospace;letter-spacing:.14em;color:#8d8d8d}
+#profiler h2{margin:6px 0 10px;font-size:clamp(24px,6vw,32px);line-height:1.05;overflow-wrap:anywhere}
+#profiler label{display:block;margin:12px 0 0;padding:0;background:none;border:0;border-radius:0;backdrop-filter:none;color:#a9a9a9;font:600 13px Archivo,Arial;cursor:default}
+#profiler label.scale{display:flex;align-items:center;gap:10px;font-size:12px}
+#profiler label.scale input{flex:1;accent-color:#526dff;min-width:0}
+#profiler label input:not([type]){display:block;width:100%;margin-top:2px;background:none;border:0;border-bottom:1px solid #444;border-radius:0;color:#fff;font:600 17px Archivo,Arial;padding:6px 0}
+#profiler label input:not([type]):focus{outline:none;border-bottom-color:#fff}
+#profiler label input::placeholder{color:#5c5c5c}
+#profiler #pSeason{justify-content:flex-start;gap:6px;margin:14px 0 4px}
+#profiler #pSeason button{margin:0;padding:7px 10px;background:none;border:1px solid #444;border-radius:30px;font:600 13px Archivo,Arial;color:#ccc;backdrop-filter:none}
+#profiler #pSeason button.on{background:#fff;color:#111;border-color:#fff}
+#profiler .hint{font-size:12px;line-height:1.45;color:#8d8d8d;margin:12px 0}
+#profiler #compose{display:block;width:100%;margin:4px 0 0;padding:14px;background:#2145ff;border:0;border-radius:40px;font:800 15px Archivo,Arial;color:#fff}
+#profiler #compose:disabled{opacity:.6;cursor:wait}
+#profiler #closeProfiler{float:right;margin:-8px -10px 0 0;padding:4px 10px;background:none;border:0;font-size:26px;line-height:1;color:#bbb}
+#aiStatus{min-height:1.2em;margin:10px 0 0;font-size:13px;text-align:center;color:#ffb27a}
+#aiStatus:empty{display:none}

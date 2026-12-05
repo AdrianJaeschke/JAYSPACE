@@ -1,4 +1,4 @@
-import {artwork,shirt,code} from './design.js?v=36'
+import {artwork,shirt,code} from './design.js?v=37'
 import {ORIGIN} from './config.js'
 const entries=[
  ['1502680390469-be75c86b636f','Sog','#1136dd','#68f6d1','#ff583a',.54,.48],
