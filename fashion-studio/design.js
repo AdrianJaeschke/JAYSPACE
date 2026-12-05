@@ -1,6 +1,7 @@
 import {pattern} from './pattern.js'
 import qr from './qr.js'
 import {letters} from './letters.js?v=2'
+import {aiPattern} from './ai-pattern.js?v=1'
 export function code(c,url){
  const m=qr.create(url,{errorCorrectionLevel:'M'}).modules,n=m.size;c.width=c.height=(n+8)*10;c.dataset.url=url
  let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black'
@@ -48,9 +49,13 @@ export function artwork(c,s,photo,full=false,view=null){
  for(let [x,y,d] of [[99,118,51],[179,191,30],[112,218,24]]){j.moveTo(x+d,y);j.arc(x,y,d,0,Math.PI*2)}
  g.save()
  if(!full){const letter=shapeOf(s.letter);if(letter)g.clip(letter,'evenodd');else g.clip(j)}
+ // The photo with the studio's crop: zoom and position from the artwork page.
+ const place=c=>{const z=Math.max(480/photo.width,570/photo.height)*(s.zoom||1),w=photo.width*z,h=photo.height*z;c.drawImage(photo,(480-w)*(s.px??s.focus/100),(570-h)*(s.py??s.focus/100),w,h)}
+ // An AI Unikat draws its own layers (ai-pattern.js).
+ if(s.ai){aiPattern(g,s.ai,s,photo,place);g.restore();return}
  let {palette,seed,style,energy,density}=s,amp=energy*.48,step=27-density*.21,phase=seed%137*.37
  g.fillStyle=palette[0];g.fillRect(0,0,480,570)
- if(photo&&(!s.profile||s.mix>0)){g.globalAlpha=s.profile?Math.min(1,s.mix/85):1;let z=Math.max(480/photo.width,570/photo.height)*(s.zoom||1),w=photo.width*z,h=photo.height*z;g.drawImage(photo,(480-w)*(s.px??s.focus/100),(570-h)*(s.py??s.focus/100),w,h);g.globalAlpha=1}
+ if(photo&&(!s.profile||s.mix>0)){g.globalAlpha=s.profile?Math.min(1,s.mix/85):1;place(g);g.globalAlpha=1}
  if(s.profile){pattern(g,s,photo);g.restore();return}
  for(let i=-15;i<120;i++){
  let v=i*step;if(v>760)break
