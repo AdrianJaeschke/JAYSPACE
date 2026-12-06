@@ -41,14 +41,20 @@ function shapeOf(letter){
 }
 // Transitions zoom into a point well inside the shape: [x, y, radius] in artwork units.
 export function anchor(s){return letters[s?.letter]?.a||[353,230,48]}
+// The J with its three bubbles, in artwork units.
+const J=new Path2D('M178 107C119 9 316 -11 413 30C489 62 438 127 445 209C470 409 407 568 206 560C60 556 -36 423 58 336C99 296 163 297 187 357C226 437 296 340 268 209C258 144 223 168 178 107Z')
+const TRIO=[[99,118,51],[179,191,30],[112,218,24]]
+for(const [x,y,d] of TRIO){J.moveTo(x+d,y);J.arc(x,y,d,0,Math.PI*2)}
+// The shape a print is cut to, with its fill rule: the recipient's initial or the J.
+export function outline(letter){const l=shapeOf(letter);return l?[l,'evenodd']:[J,'nonzero']}
+// The bubbles of that shape ([x, y, radius]); an umlaut, whose dots are its bubbles, gets its thickest spot.
+export function bubblesOf(letter){const l=letters[letter];return !l?TRIO:l.b?.length?l.b:[l.a]}
 // view: an optional [x, y, width, height] window of the 480 × 570 artwork to draw into c.
 export function artwork(c,s,photo,full=false,view=null){
  const [vx,vy,vw]=view||[0,0,480],g=c.getContext('2d'),k=c.width/vw
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,-vx*k,-vy*k)
- const j=new Path2D('M178 107C119 9 316 -11 413 30C489 62 438 127 445 209C470 409 407 568 206 560C60 556 -36 423 58 336C99 296 163 297 187 357C226 437 296 340 268 209C258 144 223 168 178 107Z')
- for(let [x,y,d] of [[99,118,51],[179,191,30],[112,218,24]]){j.moveTo(x+d,y);j.arc(x,y,d,0,Math.PI*2)}
  g.save()
- if(!full){const letter=shapeOf(s.letter);if(letter)g.clip(letter,'evenodd');else g.clip(j)}
+ if(!full){const [shape,rule]=outline(s.letter);g.clip(shape,rule)}
  // The photo with the studio's crop: zoom and position from the artwork page.
  const place=c=>{const z=Math.max(480/photo.width,570/photo.height)*(s.zoom||1),w=photo.width*z,h=photo.height*z;c.drawImage(photo,(480-w)*(s.px??s.focus/100),(570-h)*(s.py??s.focus/100),w,h)}
  // An AI Unikat draws its own layers (ai-pattern.js).

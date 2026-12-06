@@ -1,6 +1,6 @@
 import {exhibits,load,printSample} from './exhibits.js'
 import {gallery} from './gallery.js'
-import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=38'
+import {bounds,bindGestures,flight,stopFlight} from './motion.js?v=39'
 import {archive,setupVault} from './vault.js'
 import {pattern} from './pattern.js'
 import {suggest,crop} from './moments.js?v=20'
@@ -8,6 +8,7 @@ import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import {ORIGIN} from './config.js'
 import {clean as cleanSpec,unique} from './ai-spec.js'
+import {createSoup,drawSoup,evolve} from './soup.js?v=1'
 // three.js (~700 KB) only drives the playback, so it loads on demand instead of before the studio.
 let T=null,threeReady=null
 const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
@@ -15,7 +16,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=37'
+import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=38'
 const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -83,19 +84,13 @@ moments.forEach((row,i)=>{
  }
  row.querySelector('input').onfocus=()=>selectPoint(i)
 })
-view.onclick=e=>{
- if(!photo||page!==0)return
- const box=view.getBoundingClientRect(),scale=Math.max(box.width/photo.width,box.height/photo.height)
- const x=.5+(e.clientX-box.left-box.width/2)/(scale*photo.width),y=.5+(e.clientY-box.top-box.height/2)/(scale*photo.height)
- if(x>=0&&x<=1&&y>=0&&y<=1){points[selected]=[x,y];selectPoint(selected)}
-}
 const looks=[
  ['#1338de','#ffad12','#ec1465'],['#181819','#ecf1be','#66834b'],
  ['#421133','#ff5722','#ffaddc'],['#074344','#75e1d4','#134ee8'],
  ['#201648','#b087ff','#ff624c'],['#191b1b','#f6c819','#f7e7bf'],
  ['#710d2c','#fb663c','#671daa'],['#031952','#61bdf6','#fc446e']
 ]
-let look=0,previous=0,bounce
+let look=0,bounce
 function available(){return !$('galleryRoom').open&&!edit.hidden&&page===0&&!photo&&!audio&&!scan&&!busy&&!document.hidden}
 function sample(index){
  const palette=looks[index]
@@ -103,49 +98,32 @@ function sample(index){
  mediaSeed=9387+index*28393;profile=[(index*47)%180,30+index*8,82,2]
  $('energy').value=40+index*7;$('density').value=24+index*8
 }
-function cycle(now){
- if(!available()||low){previous=now;return}
- if(now-previous<2800)return
- previous=now;look=(look+1)%looks.length;sample(look);render()
+// Before the first photo the stage is the Ursuppe, stirred every frame (soup.js).
+const soup=createSoup()
+function stageLetter(){return layout.back==='personal'?initial():''}
+function stirring(){return !low&&!$('galleryRoom').open&&!edit.hidden&&page===0&&!photo&&!audio&&!scan&&!document.hidden}
+let stirred=0
+function cycle(now){if(stirring()&&now-stirred>30){stirred=now;drawSoup(view,soup,now/1000,stageLetter())}}
+function settle(){
  bounce=view.animate?.([
  {transform:'translateY(5%) scale(.8,1.08) rotate(-4deg)'},
  {transform:'translateY(-4%) scale(1.04,.96) rotate(2deg)',offset:.38},
  {transform:'translateY(1%) scale(.98,1.025) rotate(-1deg)',offset:.68},
  {transform:'none'}],{duration:695,easing:'cubic-bezier(.2,.66,.31,1)'})
 }
-function revealPhoto(image){
- if(low||!view.getBoundingClientRect().width)return
- bounce?.cancel()
- const rect=view.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight
- const overlay=canvas(),ratio=Math.min(1.6,1800/Math.max(w,h))
- overlay.width=Math.round(w*ratio);overlay.height=Math.round(h*ratio)
- overlay.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:50;background:#f9f8f4;cursor:pointer'
- const g=overlay.getContext('2d')
- if(!g)return
- const mask=canvas(),s=settings();mask.width=960;mask.height=1140
- artwork(mask,s,null)
- const {scale}=bounds(view),[ax,ay,radius]=anchor(s)
- const cx=rect.left+rect.width/2+(ax-240)*scale,cy=rect.top+rect.height/2+(ay-285)*scale
- const cover=Math.max(w/image.width,h/image.height),iw=image.width*cover,ih=image.height*cover
- const finish=()=>overlay.remove()
- overlay.onclick=finish;document.body.append(overlay)
- const start=performance.now()
- function frame(now){
- if(!overlay.isConnected)return
- const ms=Math.max(0,now-start),t=Math.min(1,ms/1120)
- if(ms>1900){finish();return}
- const u=t*t*(3-2*t),z=scale*Math.pow(Math.max(2,Math.hypot(w,h)/(radius*54/48*scale)),u)
- g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h)
- g.globalCompositeOperation='source-over'
- g.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih)
- g.globalCompositeOperation='destination-in'
- g.drawImage(mask,cx+(w/2-cx)*u-ax*z,cy+(h/2-cy)*u-ay*z,480*z,570*z)
- overlay.style.opacity=Math.min(1,(1900-ms)/330)
- requestAnimationFrame(frame)
- }
- frame(start)
+function snapshot(){const c=canvas();c.width=view.width;c.height=view.height;c.getContext('2d').drawImage(view,0,0);return c}
+// A new artwork crystallises out of what was on the stage, growing from the shape's bubbles: out of the
+// soup after the first photo (taking on the photo's colours), out of the previous design after that.
+function arrive(snap){
+ if(low||edit.hidden)return
+ const at=page,letter=stageLetter()
+ evolve(view,{
+  from:snap?g=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,view.width,view.height);g.drawImage(snap,0,0,view.width,view.height)}:(g,t)=>drawSoup(view,soup,t,letter),
+  to:art,letter,soup:snap?null:soup,palette:snap?null:colors.slice(),duration:snap?1800:2800,
+  alive:()=>page===at&&!edit.hidden,
+  done:()=>{render();settle()}
+ })
 }
-
 function reset(){
  $('brightness').value=100; $('logoShift').value=50
  $('maker').value=$('recipient').value=$('word').value=$('letter').value=''
@@ -181,7 +159,7 @@ function render(){
  $('next').hidden=!photo&&page===0
  $('accent').hidden=!accent||colors.includes(accent);$('accent').style.color=accent
  $('left').hidden=$('right').hidden=!page
- $('moments').hidden=!photo;view.style.cursor=page===0&&photo?'crosshair':'default'
+ $('moments').hidden=!photo
  if(page===0&&photo)selectPoint(selected)
 
  $('undo').disabled=position===0;$('redo').disabled=position+1>=editions.length
@@ -190,10 +168,11 @@ function render(){
  mark('styles',style);mark('fabric',fabric);inks.forEach((v,i)=>v.value=colors[i])
  seed=(mediaSeed^hash('')^remixes)>>>0
  $('pick').textContent=photo?'Foto wechseln':'Foto wählen'
- if(page===0&&photo){view.style.aspectRatio=photo.width+'/'+photo.height;view.width=photo.width;view.height=photo.height;view.getContext('2d').drawImage(photo,0,0);return}
  view.style.aspectRatio="";drawDesign(false)
  if(page===2){drawShirt();return}
  view.width=960;view.height=1140
+ // Before the first photo the stage shows the Ursuppe (kept moving by cycle); after it, the artwork.
+ if(page===0&&!photo&&!scan){drawSoup(view,soup,performance.now()/1000,stageLetter());return}
  view.getContext('2d').clearRect(0,0,960,1140);view.getContext('2d').drawImage(art,0,0,960,1140)
 }
 const band=canvas();band.width=500;band.height=114
@@ -317,18 +296,20 @@ async function compose(){
   milestones:captions().filter(Boolean),
   photo:reading?{palette:reading.palette,light:reading.light,contrast:reading.contrast,detail:reading.detail,saturation:Math.round(reading.saturation*100),description:reading.description}:{palette:colors}}
  asking=answered=true;$('compose').disabled=true;status.textContent='Die AI gestaltet dein Unikat …';render()
+ let snap=null
  try{
   const r=await fetch('/api/ai-design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   const json=await r.json().catch(()=>({})),spec=r.ok?cleanSpec(json.spec):null
   if(!spec)throw Error(typeof json.error==='string'?json.error.slice(0,90):'Die AI ist gerade nicht erreichbar.')
   editions[position]=capture();editions.length=position+1
+  if(page===1&&!low)snap=snapshot()
   aiSpec=spec;style=4;colors=spec.palette.slice(0,3)
   editions.push(capture());position++
   status.textContent='';if($('profiler').open)$('profiler').close()
  }catch(e){
   status.textContent=e instanceof TypeError?'Keine Verbindung. Bitte gleich nochmal versuchen.':e.message
   if(!$('profiler').open)$('profiler').showModal()
- }finally{asking=false;$('compose').disabled=false;render()}
+ }finally{asking=false;$('compose').disabled=false;render();if(snap)arrive(snap)}
 }
 function clean(){placement={zoom:1.12,px:.5,py:.5};clearReading();points=[];selected=0;letterOverride='';aiSpec=null;for(const row of moments){row.querySelector('input').value='';row.querySelector('canvas').getContext('2d').clearRect(0,0,100,100)}
  player.pause();player.removeAttribute('src');player.load();player.hidden=true;audio=false;photo=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;remixes=0
@@ -348,7 +329,7 @@ document.addEventListener('paste',e=>{let f=e.clipboardData?.files[0];if(!edit.h
 async function acceptFile(id,f){
  if(!f||busy||id!=='file')return
  if(f.size>30000000)return setMessage('Bitte eine Datei bis 30 MB wählen.')
- busy=true;let phase='Lesen'
+ busy=true;let phase='Lesen',before=null
  for(let k of ['next','file'])$(k).disabled=true
  setMessage('Wird geladen …')
  try{
@@ -358,12 +339,14 @@ async function acceptFile(id,f){
  const image=await decodePhoto(f)
  phase='Bildgröße'
  const data=preparePhoto(image,canvas())
- if(page===0&&!photo)try{revealPhoto(data.photo)}catch(e){console.warn(e)}
+ // The stage before the photo: the soup, or the previous artwork to grow out of.
+ before=page===0&&!low?photo?snapshot():'soup':null
  phase='Vorschau'
  clean();mix.value=100;photo=data.photo;points=[[.5,.22],[.5,.5],[.5,.78]];photoURL=null;mediaSeed=hash(data.list.join());colors=data.palette;$('focus').value=50
  try{points=suggest(photo,canvas());interpret()}catch(e){clearReading();console.warn('Bildanalyse nicht verfügbar',e)}
  }
  $('media').textContent=id==='file'?'Foto geladen · '+photo.width+' × '+photo.height:f.name;setMessage();show(0);loadThree()
+ if(before)arrive(before==='soup'?null:before)
  }catch(err){
  console.error(err)
  setMessage(id==='file'?phase+' · '+(err.name==='NotReadableError'?'Lade das Bild zuerst auf dein Gerät.':'Bitte JPEG oder PNG versuchen.'):'Bitte WAV oder MP3 versuchen.')
