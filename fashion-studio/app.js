@@ -106,12 +106,14 @@ let stirred=0,sliding=null,soaking=null
 function stageLetter(){return layout.back==='personal'?initial():''}
 function stirring(){return !low&&!$('galleryRoom').open&&!edit.hidden&&!soupFrame.hidden&&!audio&&!scan&&!document.hidden}
 function stir(now){
- const r=Math.min(2,devicePixelRatio||1),w=Math.round(soupView.clientWidth*r),h=Math.round(soupView.clientHeight*r)
+ // Phones get the full pixel density; big screens a bit less and bigger cells (about 40 in all),
+ // so the soup stays light to draw.
+ const cw=soupView.clientWidth,ch=soupView.clientHeight,r=Math.min(devicePixelRatio||1,cw>900?1.25:2)
+ const unit=Math.max(.81,Math.sqrt(cw*ch/(120*114*40))),w=Math.round(cw*r),h=Math.round(ch*r)
  if(!w||!h)return
  if(soupView.width!==w||soupView.height!==h){soupView.width=w;soupView.height=h}
  if(soaking)tintSoup(soup,soaking.palette,.55*Math.min(1,(now-soaking.start)/900))
- // About 0.8 css pixels to a unit: as dense on a wide screen as on a phone.
- drawSoup(soupView,soup,now/1000,sliding?26:0,r*Math.min(.85,soupView.clientWidth/480))
+ drawSoup(soupView,soup,now/1000,sliding?26:0,r*unit)
 }
 function cycle(now){if(stirring()&&now-stirred>30){stirred=now;stir(now)}}
 // Shows the soup while the stage waits for a photo, sliding it in again after Zurücksetzen.
@@ -119,15 +121,21 @@ function pour(){
  const want=page===0&&!photo&&!scan&&!edit.hidden
  if(want&&soupFrame.hidden){
   soupFrame.hidden=false;tintSoup(soup,null,0);soaking=null;stir(performance.now())
-  if(!low&&!document.hidden){sliding=soupView.animate([{transform:'translateX(106%)'},{transform:'none'}],{duration:900,easing:'cubic-bezier(.25,.8,.3,1)'});sliding.onfinish=()=>{sliding=null}}
+  if(!low&&!document.hidden){
+   soupFrame.classList.add('front')
+   sliding=soupView.animate([{transform:'translateX(106%)'},{transform:'none'}],{duration:900,easing:'cubic-bezier(.25,.8,.3,1)'})
+   sliding.onfinish=()=>{sliding=null;soupFrame.classList.remove('front')}
+  }
  }else if(want&&low)stir(performance.now())
  else if(!want&&!sliding)soupFrame.hidden=true
 }
 function pushAside(){
  if(low||soupFrame.hidden){soupFrame.hidden=true;return}
  soaking={palette:colors.slice(),start:performance.now()}
+ // Like a curtain: the soup covers the page while it turns into the studio, then slides away.
+ soupFrame.classList.add('front')
  sliding=soupView.animate([{transform:'none'},{transform:'translateX(106%)'}],{duration:1500,easing:'cubic-bezier(.55,0,.3,1)',fill:'forwards'})
- sliding.onfinish=()=>{soupFrame.hidden=true;sliding.cancel();sliding=null;soaking=null;tintSoup(soup,null,0)}
+ sliding.onfinish=()=>{soupFrame.hidden=true;soupFrame.classList.remove('front');sliding.cancel();sliding=null;soaking=null;tintSoup(soup,null,0)}
 }
 function settle(){
  bounce=view.animate?.([
