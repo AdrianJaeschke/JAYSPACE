@@ -8,7 +8,7 @@ import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import {ORIGIN} from './config.js'
 import {clean as cleanSpec,unique} from './ai-spec.js'
-import {createSoup,drawSoup,evolve} from './soup.js?v=1'
+import {createSoup,drawSoup,tint as tintSoup,evolve} from './soup.js?v=4'
 // three.js (~700 KB) only drives the playback, so it loads on demand instead of before the studio.
 let T=null,threeReady=null
 const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
@@ -98,12 +98,37 @@ function sample(index){
  mediaSeed=9387+index*28393;profile=[(index*47)%180,30+index*8,82,2]
  $('energy').value=40+index*7;$('density').value=24+index*8
 }
-// Before the first photo the stage is the Ursuppe, stirred every frame (soup.js).
-const soup=createSoup()
+// Before the first photo the whole stage is the Ursuppe (soup.js), stirred at about 30 frames a second.
+// The photo pushes it aside to the right, uncovering the J's bubbles first, where the artwork starts to
+// grow; the soup takes on the photo's colours as it goes. Zurücksetzen brings it back.
+const soup=createSoup(),soupView=$('soup'),soupFrame=$('soupFrame')
+let stirred=0,sliding=null,soaking=null
 function stageLetter(){return layout.back==='personal'?initial():''}
-function stirring(){return !low&&!$('galleryRoom').open&&!edit.hidden&&page===0&&!photo&&!audio&&!scan&&!document.hidden}
-let stirred=0
-function cycle(now){if(stirring()&&now-stirred>30){stirred=now;drawSoup(view,soup,now/1000,stageLetter())}}
+function stirring(){return !low&&!$('galleryRoom').open&&!edit.hidden&&!soupFrame.hidden&&!audio&&!scan&&!document.hidden}
+function stir(now){
+ const r=Math.min(2,devicePixelRatio||1),w=Math.round(soupView.clientWidth*r),h=Math.round(soupView.clientHeight*r)
+ if(!w||!h)return
+ if(soupView.width!==w||soupView.height!==h){soupView.width=w;soupView.height=h}
+ if(soaking)tintSoup(soup,soaking.palette,.55*Math.min(1,(now-soaking.start)/900))
+ // About 0.8 css pixels to a unit: as dense on a wide screen as on a phone.
+ drawSoup(soupView,soup,now/1000,sliding?26:0,r*Math.min(.85,soupView.clientWidth/480))
+}
+function cycle(now){if(stirring()&&now-stirred>30){stirred=now;stir(now)}}
+// Shows the soup while the stage waits for a photo, sliding it in again after Zurücksetzen.
+function pour(){
+ const want=page===0&&!photo&&!scan&&!edit.hidden
+ if(want&&soupFrame.hidden){
+  soupFrame.hidden=false;tintSoup(soup,null,0);soaking=null;stir(performance.now())
+  if(!low&&!document.hidden){sliding=soupView.animate([{transform:'translateX(106%)'},{transform:'none'}],{duration:900,easing:'cubic-bezier(.25,.8,.3,1)'});sliding.onfinish=()=>{sliding=null}}
+ }else if(want&&low)stir(performance.now())
+ else if(!want&&!sliding)soupFrame.hidden=true
+}
+function pushAside(){
+ if(low||soupFrame.hidden){soupFrame.hidden=true;return}
+ soaking={palette:colors.slice(),start:performance.now()}
+ sliding=soupView.animate([{transform:'none'},{transform:'translateX(106%)'}],{duration:1500,easing:'cubic-bezier(.55,0,.3,1)',fill:'forwards'})
+ sliding.onfinish=()=>{soupFrame.hidden=true;sliding.cancel();sliding=null;soaking=null;tintSoup(soup,null,0)}
+}
 function settle(){
  bounce=view.animate?.([
  {transform:'translateY(5%) scale(.8,1.08) rotate(-4deg)'},
@@ -112,14 +137,14 @@ function settle(){
  {transform:'none'}],{duration:695,easing:'cubic-bezier(.2,.66,.31,1)'})
 }
 function snapshot(){const c=canvas();c.width=view.width;c.height=view.height;c.getContext('2d').drawImage(view,0,0);return c}
-// A new artwork crystallises out of what was on the stage, growing from the shape's bubbles: out of the
-// soup after the first photo (taking on the photo's colours), out of the previous design after that.
+// A new artwork grows from the shape's bubbles: behind the soup as it slides away after the first
+// photo, out of the previous design after that.
 function arrive(snap){
  if(low||edit.hidden)return
  const at=page,letter=stageLetter()
  evolve(view,{
-  from:snap?g=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,view.width,view.height);g.drawImage(snap,0,0,view.width,view.height)}:(g,t)=>drawSoup(view,soup,t,letter),
-  to:art,letter,soup:snap?null:soup,palette:snap?null:colors.slice(),duration:snap?1800:2800,
+  from:g=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,view.width,view.height);if(snap)g.drawImage(snap,0,0,view.width,view.height)},
+  to:art,letter,duration:snap?1800:2200,
   alive:()=>page===at&&!edit.hidden,
   done:()=>{render();settle()}
  })
@@ -171,8 +196,9 @@ function render(){
  view.style.aspectRatio="";drawDesign(false)
  if(page===2){drawShirt();return}
  view.width=960;view.height=1140
- // Before the first photo the stage shows the Ursuppe (kept moving by cycle); after it, the artwork.
- if(page===0&&!photo&&!scan){drawSoup(view,soup,performance.now()/1000,stageLetter());return}
+ pour()
+ // Before the first photo the soup covers the stage; the artwork appears with the photo.
+ if(page===0&&!photo&&!scan){view.getContext('2d').clearRect(0,0,960,1140);return}
  view.getContext('2d').clearRect(0,0,960,1140);view.getContext('2d').drawImage(art,0,0,960,1140)
 }
 const band=canvas();band.width=500;band.height=114
@@ -345,6 +371,7 @@ async function acceptFile(id,f){
  clean();mix.value=100;photo=data.photo;points=[[.5,.22],[.5,.5],[.5,.78]];photoURL=null;mediaSeed=hash(data.list.join());colors=data.palette;$('focus').value=50
  try{points=suggest(photo,canvas());interpret()}catch(e){clearReading();console.warn('Bildanalyse nicht verfügbar',e)}
  }
+ if(before==='soup')pushAside()
  $('media').textContent=id==='file'?'Foto geladen · '+photo.width+' × '+photo.height:f.name;setMessage();show(0);loadThree()
  if(before)arrive(before==='soup'?null:before)
  }catch(err){

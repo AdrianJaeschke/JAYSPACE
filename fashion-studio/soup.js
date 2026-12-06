@@ -1,9 +1,9 @@
 import {outline,bubblesOf} from './design.js?v=38'
 
-// Ursuppe: before a photo arrives, the stage is a living soup of every ingredient the studio knows,
-// cells of waves, dots, rings, arcs, rays and strokes that drift, wobble and overlap inside the shape.
-// When a photo or a new design arrives, evolve() lets the artwork crystallise out of what was there,
-// growing from the shape's three bubbles.
+// Ursuppe: before a photo arrives, the whole stage is a living soup of every ingredient the studio
+// knows, cells of waves, dots, rings, arcs, rays and strokes that drift, wobble and overlap. When the
+// photo arrives the soup slides aside (app.js) and evolve() grows the artwork from the shape's three
+// bubbles; a new photo or a new design grows out of the previous one the same way.
 const TAU=Math.PI*2
 const INKS=['#2145ff','#ff5d1f','#ffc145','#f3e9d2','#141414','#b087ff','#61bdf6','#fc446e','#f6c819','#671daa','#00a88f']
 const KINDS=['waves','dots','rings','arcs','rays','strokes','blob']
@@ -13,19 +13,23 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))
 const light=h=>{const [r,g,b]=rgb(h);return (r*.299+g*.587+b*.114)/255}
 const mixHex=(a,b,t)=>{const x=rgb(a),y=rgb(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'}
 
-// Cells sit on a jittered 4 × 5 grid so the soup fills the whole shape, in shuffled order and kinds.
-export function createSoup(seed=20261206){
- const rand=random(seed),pick=()=>INKS[Math.floor(rand()*INKS.length)],cells=[]
- for(let j=0;j<5;j++)for(let i=0;i<4;i++){
+export function createSoup(seed=20261206){return {seed,cells:[],plankton:[],w:0,h:0,ground:'#1b1b1b',palette:null,tint:0}}
+
+// Lays out cells for an area of w × h units: a jittered grid of about 120 units per cell, so the soup is
+// equally dense on a phone and on a wide screen. The same seed always gives the same soup.
+function fill(soup,w,h){
+ const rand=random(soup.seed),pick=()=>INKS[Math.floor(rand()*INKS.length)],cells=[]
+ const cols=Math.max(2,Math.round(w/120)),rows=Math.max(2,Math.round(h/114)),cw=w/cols,ch=h/rows
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
   const a=pick();let b=pick()
   for(let k=0;k<8&&Math.abs(light(a)-light(b))<.32;k++)b=pick()
-  cells.push({kind:KINDS[Math.floor(rand()*KINDS.length)],a,b,x:60+i*120+(rand()-.5)*80,y:57+j*114+(rand()-.5)*80,r:72+rand()*58,
+  cells.push({kind:KINDS[Math.floor(rand()*KINDS.length)],a,b,x:(i+.5)*cw+(rand()-.5)*cw*.67,y:(j+.5)*ch+(rand()-.5)*ch*.7,r:72+rand()*58,
    turn:rand()*TAU,speed:.55+rand()*.9,ph:[rand()*TAU,rand()*TAU,rand()*TAU,rand()*TAU],blend:rand()<.2?'multiply':'source-over',
    marks:Array.from({length:22},()=>[rand()*2-1,rand()*2-1,rand()*TAU]),order:rand()})
  }
  cells.sort((p,q)=>p.order-q.order)
- const plankton=Array.from({length:46},()=>({x:rand()*480,y:rand()*570,r:2.5+rand()*6,c:pick(),v:.4+rand(),ph:rand()*TAU}))
- return {cells,plankton,ground:'#1b1b1b',palette:null,tint:0}
+ soup.plankton=Array.from({length:Math.round(46*w*h/273600)},()=>({x:rand()*w,y:rand()*h,r:2.5+rand()*6,c:pick(),v:.4+rand(),ph:rand()*TAU}))
+ soup.cells=cells;soup.w=w;soup.h=h
 }
 
 // Photo colours take over: every ink moves towards the nearest colour of the palette by amount tint.
@@ -80,15 +84,20 @@ function cell(g,soup,c,t){
  g.restore()
 }
 
-// Draws the soup at time t (seconds) on canvas c, cut to the shape of letter.
-export function drawSoup(c,soup,t,letter=''){
- const g=c.getContext('2d'),k=c.width/480,[shape,rule]=outline(letter)
- g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(k,0,0,k,0,0)
- g.save();g.clip(shape,rule)
- g.fillStyle=ink(soup,soup.ground);g.fillRect(0,0,480,570)
+// Draws the soup at time t (seconds) over all of canvas c, k canvas pixels to a unit.
+// edge (in units) turns the left border into a moving wave, for the slide in and out.
+export function drawSoup(c,soup,t,edge=0,k=Math.max(c.width/480,c.height/570)){
+ const g=c.getContext('2d'),W=c.width,H=c.height,x0=0,y0=0,x1=W/k,y1=H/k
+ if(Math.abs(x1-soup.w)>1||Math.abs(y1-soup.h)>1)fill(soup,x1,y1)
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.setTransform(k,0,0,k,0,0)
+ g.save();g.beginPath();g.moveTo(x1,y0);g.lineTo(x1,y1)
+ if(edge>0)for(let y=y1+12;y>=y0-12;y-=12)g.lineTo(x0+edge*(1+Math.sin(y/46+t*3.1)*.55+Math.sin(y/17-t*4.7)*.25),y)
+ else{g.lineTo(x0,y1);g.lineTo(x0,y0)}
+ g.closePath();g.clip()
+ g.fillStyle=ink(soup,soup.ground);g.fillRect(x0,y0,x1-x0,y1-y0)
  for(const x of soup.cells)cell(g,soup,x,t)
  for(const p of soup.plankton){
-  const x=(p.x+t*14*p.v+30*Math.sin(t*.7*p.v+p.ph))%500-10,y=(p.y+22*Math.sin(t*.5*p.v+p.ph*2)+570)%570
+  const x=(p.x+t*14*p.v+30*Math.sin(t*.7*p.v+p.ph)+30)%(x1+20)-10,y=(p.y+22*Math.sin(t*.5*p.v+p.ph*2)+y1)%y1
   g.fillStyle=ink(soup,p.c);g.beginPath();g.arc(x,y,p.r,0,TAU);g.fill()
  }
  g.restore();g.setTransform(1,0,0,1,0,0)
@@ -122,7 +131,7 @@ export function stopEvolve(){running?.(true)}
 
 // Plays the artwork's arrival on view. from(g, t) draws the old state (the soup, or a snapshot);
 // to is the finished artwork canvas, cut to the shape. alive() ends the show early when it returns false.
-export function evolve(view,{from,to,letter='',duration=2600,soup=null,palette=null,alive=()=>true,done=()=>{}}){
+export function evolve(view,{from,to,letter='',duration=2600,alive=()=>true,done=()=>{}}){
  stopEvolve()
  const W=view.width,H=view.height,f=field(letter),[shape,rule]=outline(letter)
  const mask=document.createElement('canvas'),glow=document.createElement('canvas'),layer=document.createElement('canvas')
@@ -130,13 +139,12 @@ export function evolve(view,{from,to,letter='',duration=2600,soup=null,palette=n
  const m=mask.getContext('2d'),gl=glow.getContext('2d'),g=view.getContext('2d'),l=layer.getContext('2d')
  const A=m.createImageData(GW,GH),G=gl.createImageData(GW,GH),start=performance.now()
  let over=false
- const end=quiet=>{if(over)return;over=true;running=null;mask.width=glow.width=layer.width=1;if(soup)tint(soup,null,0);if(!quiet)done()}
+ const end=quiet=>{if(over)return;over=true;running=null;mask.width=glow.width=layer.width=1;if(!quiet)done()}
  running=end
  const frame=now=>{
   if(over)return
   if(!alive()){end(true);return}
   const ms=now-start,u=Math.min(1,ms/duration),e=smooth((u-.06)/.9)*1.14,t=now/1000
-  if(soup&&palette)tint(soup,palette,.6*smooth(u/.5))
   from(g,t)
   for(let i=0;i<f.length;i++){
    const d=e-f[i]
