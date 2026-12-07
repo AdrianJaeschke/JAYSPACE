@@ -7,6 +7,7 @@ import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import {ORIGIN} from './config.js'
+import {derive,drawIcon,cleanIcons} from './icons.js?v=1'
 // three.js (~700 KB) only drives the playback, so it loads on demand instead of before the studio.
 let T=null,threeReady=null
 const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
@@ -26,6 +27,8 @@ let reading=null,profile=null,editions=[],position=0
 // a personal back takes the recipient's initial, and brand plus QR code move to the inside label.
 // Classic keeps the J and the JAY SPACE wordmarks on that side.
 let layout={front:'personal',back:'personal'},letterOverride='',artShape={letter:''}
+// Profiler: answers about the person come first and become their icons (style 4, icons.js).
+let persona=null,iconSet=null,pStep=0,season=''
 const firstLetter=name=>{const c=[...(name||'').trim()][0];return c?c.toLocaleUpperCase('de'):''}
 // The letter field wins; left empty, the initial comes from the recipient, then the maker, else the J.
 const autoLetter=()=>letterKey(firstLetter($('recipient').value)||firstLetter($('maker').value))
@@ -56,7 +59,7 @@ function restore(i){
 }
 $('undo').onclick=()=>restore(position-1)
 $('redo').onclick=()=>restore(position+1)
-function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout.back==='personal'?initial():''}}
+function settings(){return {...placement,profile,seed,style,palette:colors,energy:+$('energy').value,density:+$('density').value,mix:+mix.value,focus:+$('focus').value,letter:layout.back==='personal'?initial():'',icons:style===4&&iconSet?iconSet:undefined}}
 function mark(id,n){$(id).querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',i===n);b.setAttribute('aria-pressed',i===n)})}
 function buttons(id,fn){$(id).querySelectorAll('button').forEach((b,i)=>b.onclick=()=>fn(i))}
 function show(n){stopFlight();const fly=page===0&&n===1&&photo&&!low;bounce?.cancel();if(busy&&n)return;if(n===2&&page!==2)side=1;page=n;edit.dataset.page=n;document.querySelectorAll('.page').forEach((v,i)=>v.hidden=i!==n);$('prev').hidden=!n;$('next').textContent=['Weiter →','Weiter →','Checkout →'][n];mark('steps',n);edit.scrollTop=0;render();if(fly)flight(view,photo,settings())}
@@ -101,7 +104,7 @@ function sample(index){
  $('energy').value=40+index*7;$('density').value=24+index*8
 }
 function cycle(now){
- if(!available()||low){previous=now;return}
+ if(!available()||low||iconSet){previous=now;return}
  if(now-previous<2800)return
  previous=now;look=(look+1)%looks.length;sample(look);render()
  bounce=view.animate?.([
@@ -143,11 +146,65 @@ function revealPhoto(image){
  frame(start)
 }
 
+// Profiler, step by step. The icon strip on top grows with every answer.
+const pSteps=[...document.querySelectorAll('#profiler .pStep')],seasons=['Frühling','Sommer','Herbst','Winter']
+const pSlots=Array.from({length:6},()=>{const c=canvas();c.width=c.height=128;$('pIcons').append(c);return c})
+const pTitles=[null,['Ist {name} eher leise oder laut?','Eher leise oder laut?'],['Ist {name} eher ordentlich oder chaotisch?','Eher ordentlich oder chaotisch?'],
+ ['Drei Worte für {name}','Drei Worte, die passen'],null,['Welcher Sound passt zu {name}?','Welcher Sound passt?'],['Welche Jahreszeit passt zu {name}?','Welche Jahreszeit passt?'],['Das ist {name} in Zeichen','Das sind deine Icons']]
+let shown=[]
+function answers(fill=true){return {name:$('pName').value.trim(),energy:+$('pEnergy').value,chaos:+$('pChaos').value,words:$('pWords').value,place:$('pPlace').value,sound:$('pSound').value,season,fill}}
+function paintIcons(){
+ const done=pStep===pSteps.length-1,set=derive(answers(done))
+ pSlots.forEach((c,i)=>{
+  const g=c.getContext('2d'),icon=set.icons[i];g.clearRect(0,0,128,128)
+  if(!icon){g.strokeStyle='#ffffff3a';g.lineWidth=3;g.setLineDash([7,9]);g.beginPath();g.arc(64,64,50,0,Math.PI*2);g.stroke();g.setLineDash([]);shown[i]='';c.classList.remove('pop');c.classList.add('empty');return}
+  c.classList.remove('empty')
+  drawIcon(g,icon,64,64,92,'#f9f8f4','#ff7a3d',set.weight)
+  const key=JSON.stringify(icon);if(shown[i]!==key){shown[i]=key;c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+ })
+}
+function profilerStep(n){
+ pStep=Math.max(0,Math.min(pSteps.length-1,n))
+ pSteps.forEach((s,i)=>s.hidden=i!==pStep)
+ const name=$('pName').value.trim(),t=pTitles[pStep],last=pStep===pSteps.length-1
+ if(t)pSteps[pStep].querySelector('h2').textContent=name?t[0].replace('{name}',name):t[1]
+ $('pBack').hidden=pStep===0;$('pNext').hidden=last;$('pPhoto').hidden=$('pLater').hidden=!last
+ $('pPhoto').textContent=photo?'Zurück zum Shirt':'Foto wählen';$('pLater').hidden=!last||!!photo
+ $('profiler').classList.toggle('done',last);$('profiler').scrollTop=0
+ paintIcons()
+ // The last step shows the icons big inside the text, the strip on top steps aside.
+ if(last){$('pFinal').replaceChildren(...pSlots.filter(c=>!c.classList.contains('empty')).map(c=>{const b=canvas();b.width=b.height=128;b.getContext('2d').drawImage(c,0,0);return b}))}
+ if(!matchMedia('(pointer:coarse)').matches)pSteps[pStep].querySelector('input:not([type=range])')?.focus()
+}
+function openProfiler(){if(!$('profiler').open){$('profiler').showModal();profilerStep(0)}}
+function finishProfiler(){
+ persona=answers();iconSet=derive(persona);style=4
+ if(persona.name)$('recipient').value=persona.name
+ if(!photo)colors=iconSet.palette.slice()
+ $('profiler').close();render()
+}
+$('pForm').onsubmit=e=>{e.preventDefault();profilerStep(pStep+1)}
+$('pNext').onclick=()=>profilerStep(pStep+1)
+$('pBack').onclick=()=>profilerStep(pStep-1)
+$('pSkip').onclick=()=>$('profiler').close()
+$('pLater').onclick=finishProfiler
+$('pPhoto').onclick=()=>{const first=!photo;finishProfiler();if(first)$('file').click()}
+$('profileEdit').onclick=$('iconsEdit').onclick=openProfiler
+for(const id of ['pName','pEnergy','pChaos','pWords','pPlace','pSound'])$(id).addEventListener('input',paintIcons)
+for(const box of document.querySelectorAll('#profiler .chips[data-for]'))box.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const input=$(box.dataset.for),word=b.textContent
+ if('add' in box.dataset){const list=input.value.split(/\s*,\s*/).filter(Boolean),has=list.some(w=>w.toLowerCase()===word.toLowerCase());input.value=(has?list.filter(w=>w.toLowerCase()!==word.toLowerCase()):[...list,word].slice(-3)).join(', ')}
+ else input.value=word
+ paintIcons()
+}
+buttons('pSeason',i=>{season=season===seasons[i]?'':seasons[i];mark('pSeason',seasons.indexOf(season));paintIcons()})
 function reset(){
  $('brightness').value=100; $('logoShift').value=50
  $('maker').value=$('recipient').value=$('word').value=$('letter').value=''
  if(busy)return
- clean();mediaSeed=1833;style=0;colors=defaults.slice()
+ clean();mediaSeed=1833;style=iconSet?4:0;colors=iconSet?iconSet.palette.slice():defaults.slice()
+ if(persona?.name)$('recipient').value=persona.name
  $('media').textContent='Freies Muster'
  $('energy').value=60;$('density').value=48;setMessage();render()
 }
@@ -164,6 +221,8 @@ function render(){
  $('sizeRow').hidden=side!==1
  $('wordRow').hidden=side!==0||layout.front!=='personal';$('labelNote').hidden=side!==2
  $('letterRow').hidden=$('letterHint').hidden=!personal;$('letter').placeholder=autoLetter()||'J'
+ $('profileEdit').hidden=false;$('profileEdit').textContent=iconSet?'Profil ✎':'Profiler'
+ $('iconsEdit').hidden=!(style===4&&iconSet)
  $('word').placeholder=($('recipient').value.trim()||'MEMORIES').toLocaleUpperCase('de')
  mark('frontLayout',layout.front==='personal'?0:1);mark('backLayout',personal?0:1)
  $('frontLayout').classList.toggle('here',side===0);$('backLayout').classList.toggle('here',side!==0)
@@ -206,9 +265,9 @@ $('brightness').oninput=$('logoShift').oninput=()=>{
 }
 function drawDesign(publicMode){
  const s=settings();
- if(!photo&&!scan&&!publicMode&&page===0){printSample(art,exhibits[look]);artShape={letter:''}}
+ if(!photo&&!scan&&!publicMode&&page===0&&!iconSet){printSample(art,exhibits[look]);artShape={letter:''}}
  else {artwork(art,s,publicMode?null:photo);artShape={letter:s.letter}}
- let token=[seed,style,s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
+ let token=[seed,Math.min(style,3),s.energy,s.density,...colors.map(x=>x.slice(1))].join('.')
  if(profile)token+='.'+profile.map(n=>n.toString(16).padStart(2,'0')).join('')
  link=ORIGIN+'/#j='+token;code(q,link)
  pic=publicMode?null:photo
@@ -321,6 +380,7 @@ async function acceptFile(id,f){
  phase='Vorschau'
  clean();mix.value=100;photo=data.photo;points=[[.5,.22],[.5,.5],[.5,.78]];photoURL=null;mediaSeed=hash(data.list.join());colors=data.palette;$('focus').value=50
  try{points=suggest(photo,canvas());interpret()}catch(e){clearReading();console.warn('Bildanalyse nicht verfügbar',e)}
+ if(iconSet)style=4
  }
  $('media').textContent=id==='file'?'Foto geladen · '+photo.width+' × '+photo.height:f.name;setMessage();show(0);loadThree()
  }catch(err){
@@ -330,7 +390,8 @@ async function acceptFile(id,f){
 }
 function move(dir){
  if(!page)return
- if(page===1)style=(style+dir+4)%4
+ // Once the profiler has made icons, the arrows reach them as a fifth style.
+ if(page===1){const n=iconSet?5:4;style=(Math.min(style,n-1)+dir+n)%n}
  else{const sides=layout.back==='personal'?3:2;side=(side+dir+sides)%sides}
  render()
  if(!low)view.animate?.([{opacity:.45,transform:'translateX('+dir*32+'px)'},{opacity:1,transform:'none'}],{duration:310})
@@ -401,6 +462,8 @@ async function receive(){
  if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s.image))throw Error('image')
  const im=new Image();im.src=s.image;await im.decode()
  placement={zoom:s.zoom||1,px:s.px??s.focus/100,py:s.py??s.focus/100};photo=pic=preparePhoto(im,canvas()).photo;points=s.points;colors=s.palette;profile=s.profile;seed=s.seed;mediaSeed=(seed^hash(''))>>>0;style=s.style
+ // The icon set travels with the memory; one that fails the checks falls back to Flow.
+ iconSet=cleanIcons(s.icons);if(style===4&&!iconSet)style=0
  for(const id of ['energy','density','mix','focus','maker','recipient','scale','brightness'])$(id).value=s[id]
  $('logoShift').value=s.shift
  // Memories saved before the layout switch existed were classic, later ones had one layout for both
@@ -598,7 +661,10 @@ init();gallery(blank)
 if(!scan)exhibits.forEach((item,i)=>load(item).then(()=>{if(i===look&&available()&&item.photo)render()}))
 setupVault();align();window.addEventListener('resize',align);document.fonts.ready?.then(align)
 const splash=$('splash')
-if(low||scan||!portal(splash,false,true))splash.remove()
+const intro=!(low||scan)&&portal(splash,false,true)
+if(!intro)splash.remove()
+// The profiler comes first, right after the intro, unless a memory or a public design was opened.
+if(!scan)(intro&&transition?transition.finished.catch(()=>{}):Promise.resolve()).then(()=>{if(!persona&&!scan&&!edit.hidden&&!photo)openProfiler()})
 function frame(ts){
 cycle(ts);
 let dt=Math.min(80,ts-last)/1000;last=ts;

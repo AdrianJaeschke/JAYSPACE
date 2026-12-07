@@ -225,3 +225,41 @@ main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
 #edit #letter:focus,#edit #letter:focus-visible{outline:none;border-bottom-color:var(--blue)}
 #edit #letter::placeholder{color:#b5b3ad}
 #edit #letterHint{margin:0 0 6px}
+/* Profiler: full screen, one question at a time, the icon strip grows on top. */
+#profiler{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:max(18px,env(safe-area-inset-top)) 22px 22px;background:#0d0d10;color:#fff;flex-direction:column;gap:14px;text-align:left}
+#profiler[open]{display:flex}
+#profiler .pTop{display:flex;justify-content:space-between;align-items:center}
+#profiler .pTop b{font-size:19px}
+#profiler button{background:none;border:0;color:#bbb;padding:8px 4px;margin:0;font:600 14px Archivo,Arial;backdrop-filter:none}
+#profiler #pIcons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:520px;width:100%;margin:8px auto}
+#profiler #pIcons canvas{position:static;width:100%;height:auto;aspect-ratio:1}
+#profiler.done #pIcons{grid-template-columns:repeat(3,1fr);gap:18px;max-width:360px}
+#profiler canvas.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+#profiler form{flex:1;max-width:520px;width:100%;margin:0 auto}
+#profiler small{font:600 11px monospace;letter-spacing:.14em;color:#8d8d8d}
+#profiler h2{font-size:clamp(28px,8vw,44px);line-height:1.05;margin:8px 0 18px}
+#profiler input:not([type=range]){width:100%;background:none;border:0;border-bottom:2px solid #444;color:#fff;font:600 22px Archivo,Arial;padding:8px 0;border-radius:0}
+#profiler input:focus{outline:none;border-bottom-color:#fff}
+#profiler label.scale{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;color:#aaa;font-size:14px;backdrop-filter:none}
+#profiler label.scale input{flex:1;accent-color:#ff7a3d}
+#profiler .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#profiler .chips button{border:1px solid #444;border-radius:30px;padding:8px 14px;color:#ddd}
+#profiler .chips button.on{background:#fff;color:#111}
+#profiler .pDone p{color:#aaa;line-height:1.5}
+#profiler .pNav{display:flex;justify-content:space-between;max-width:520px;width:100%;margin:0 auto}
+#profiler #pNext,#profiler #pPhoto{background:#2145ff;color:#fff;border-radius:40px;padding:14px 30px;font-size:16px}
+#profiler #pLater{align-self:center}
+#edit #profileEdit,#edit #iconsEdit{color:var(--blue);text-decoration:underline;font-size:13px;background:none;border:0}
+#profiler #pIcons{flex-shrink:0}#profiler.done #pIcons{max-width:300px}
+#profiler #pIcons{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:52px}
+#profiler #pIcons canvas{position:relative;inset:auto;width:48px;height:48px}
+#profiler.done #pIcons{gap:22px;max-width:320px}
+#profiler.done #pIcons canvas{width:84px;height:84px}
+#profiler.done #pIcons canvas.empty{display:none}
+#profiler #pIcons{flex-wrap:wrap!important;height:auto!important}#profiler #pIcons canvas{flex:none;margin:0}
+#profiler>*{flex-shrink:0}#profiler form{flex:1 0 auto}
+#profiler.done #pIcons{height:200px!important;align-content:flex-start}
+#profiler form{flex:1 1 auto;min-height:0;overflow:auto}
+#profiler{box-sizing:border-box;overflow:hidden}
+#profiler.done #pIcons{display:none}#profiler #pFinal{display:flex;flex-wrap:wrap;gap:18px;margin:6px 0 18px}#profiler #pFinal canvas{position:relative;inset:auto;width:84px;height:84px;flex:none;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
