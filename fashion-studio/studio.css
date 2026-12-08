@@ -272,3 +272,17 @@ main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
 #profiler .pHint{color:#8d8d8d;font-size:13px;margin-top:14px}
 #profiler #pFinal canvas{width:min(62vw,300px);height:auto;aspect-ratio:480/570;animation:none}
 #profiler label.scale{margin-top:18px}
+/* One look through the whole flow: the profiler on the studio's light ground. */
+#profiler{background:#f9f8f4;color:#161613}
+#profiler .pTop b{color:#161613}
+#profiler button{color:#6f6f6f}
+#profiler small,#profiler .pHint,#profiler .pDone p{color:#8a8a84}
+#profiler input:not([type=range]){color:#161613;border-bottom-color:#d6d3ca}
+#profiler input:focus{border-bottom-color:#161613}
+#profiler label.scale{color:#6f6f6f}
+#profiler label.scale input{accent-color:#2145ff}
+#profiler .choices button{border-color:#e4e1d8;background:#fff;color:#6f6f6f}
+#profiler .choices button.on{border-color:#2145ff;background:#fff;color:#161613;box-shadow:0 0 0 2px #2145ff}
+#profiler #pNext,#profiler #pPhoto{background:#2145ff;color:#fff}
+#profiler #pLater{color:#161613}
+#profiler h2,#profiler small,#profiler b{text-shadow:none}

@@ -170,7 +170,7 @@ function paintChoices(){
  const f=$('pFinal').firstChild;if(f)preview(f,pick)
 }
 function buildChoices(){
- choice('pShapes',SHAPES,(c,i)=>{const g=c.getContext('2d');g.drawImage(silhouette(SHAPES[i],256),8,8,144,144);g.globalCompositeOperation='source-in';g.fillStyle='#f9f8f4';g.fillRect(0,0,160,160);g.globalCompositeOperation='source-over'},'shape')
+ choice('pShapes',SHAPES,(c,i)=>{const g=c.getContext('2d');g.drawImage(silhouette(SHAPES[i],256),8,8,144,144);g.globalCompositeOperation='source-in';g.fillStyle='#161613';g.fillRect(0,0,160,160);g.globalCompositeOperation='source-over'},'shape')
  choice('pMoves',MOVES,(c,i)=>preview(c,{...pick,move:i}),'move')
  choice('pDensity',DENSITIES,(c,i)=>preview(c,{...pick,density:i}),'density')
  paintChoices()
