@@ -1,7 +1,7 @@
 import {pattern} from './pattern.js'
 import qr from './qr.js'
 import {letters} from './letters.js?v=2'
-import {iconPattern,drawIcon} from './icons.js?v=2'
+import {iconPattern,silhouette} from './icons.js?v=3'
 export function code(c,url){
  const m=qr.create(url,{errorCorrectionLevel:'M'}).modules,n=m.size;c.width=c.height=(n+8)*10;c.dataset.url=url
  let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black'
@@ -53,7 +53,7 @@ export function artwork(c,s,photo,full=false,view=null){
  if(!full&&!cut){const letter=shapeOf(s.letter);if(letter)g.clip(letter,'evenodd');else g.clip(j)}
  const end=()=>{
   if(cut){const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const q=m.getContext('2d');q.setTransform(k,0,0,k,-vx*k,-vy*k)
-   drawIcon(q,s.shape,240,285,470,'#000','#000',2.4);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);g.globalCompositeOperation='source-over';m.width=1}
+   q.drawImage(silhouette(s.shape),240-275,285-275,550,550);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);g.globalCompositeOperation='source-over';m.width=1}
   g.restore()}
  // The photo with the studio's crop: zoom and position from the artwork page.
  const place=c=>{const z=Math.max(480/photo.width,570/photo.height)*(s.zoom||1),w=photo.width*z,h=photo.height*z;c.drawImage(photo,(480-w)*(s.px??s.focus/100),(570-h)*(s.py??s.focus/100),w,h)}

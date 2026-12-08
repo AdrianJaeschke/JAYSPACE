@@ -12,7 +12,7 @@ function line(g,pts){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.move
 // Each recipe draws with ink a, accent b and stroke width w; v (0-3) varies it a little.
 const RECIPES={
  waves(g,a,b,w,v){g.strokeStyle=a;for(let i=0;i<3;i++){const pts=[];for(let x=12;x<=88;x+=2)pts.push([x,28+i*22+7*Math.sin((x-12)/76*Math.PI*(2+v%2))]);g.strokeStyle=i===1&&v>1?b:a;line(g,pts)}},
- peaks(g,a,b){g.fillStyle=b;poly(g,[[6,82],[38,26],[70,82]]);g.fillStyle=a;poly(g,[[34,82],[64,38],[94,82]])},
+ peaks(g,a,b){g.fillStyle=a;g.beginPath();g.moveTo(4,84);g.bezierCurveTo(12,60,20,40,26,30);g.bezierCurveTo(30,24,34,26,38,34);g.bezierCurveTo(42,24,46,10,52,8);g.bezierCurveTo(58,6,62,18,66,30);g.bezierCurveTo(70,24,76,24,80,32);g.bezierCurveTo(86,46,92,64,96,84);g.bezierCurveTo(80,94,60,90,50,92);g.bezierCurveTo(36,94,18,94,4,84);g.fill();g.fillStyle=b;g.beginPath();g.ellipse(52,22,5,8,0,0,Math.PI*2);g.fill()},
  grid(g,a,b,w,v){const h=[[34,62,46,76,52],[70,40,58,30,64],[48,74,36,60,42],[60,34,72,44,56]][v];h.forEach((y,i)=>{g.fillStyle=i===2?b:a;g.fillRect(12+i*16,88-y,12,y)})},
  drops(g,a,b,w,v){[[30,60,15],[56,46,18],[76,66,12]].forEach(([x,y,r],i)=>{g.fillStyle=i===1-v%2+1?b:a;g.beginPath();g.arc(x,y,r,0,Math.PI);g.lineTo(x,y-r*2.2);g.closePath();g.fill()})},
  moon(g,a,b){g.fillStyle=a;g.beginPath();g.arc(48,52,32,.35*Math.PI,1.65*Math.PI);g.arc(62,40,26,1.55*Math.PI,.45*Math.PI,true);g.closePath();g.fill();g.fillStyle=b;disc(g,76,70,7)},
@@ -29,7 +29,7 @@ const RECIPES={
  spiral(g,a){g.strokeStyle=a;const pts=[];for(let t=0;t<TAU*2.6;t+=.15)pts.push([50+Math.cos(t)*t*2.6,50+Math.sin(t)*t*2.6]);line(g,pts)},
  burst(g,a,b){g.fillStyle=a;const pts=[];for(let i=0;i<24;i++){const r=i%2?22:44,t=i*TAU/24;pts.push([50+Math.cos(t)*r,50+Math.sin(t)*r])}poly(g,pts);g.fillStyle=b;disc(g,50,50,11)},
  arrow(g,a,b){g.strokeStyle=a;const lw=g.lineWidth;g.lineWidth=lw*1.5;line(g,[[20,62],[50,30],[80,62]]);g.lineWidth=lw;g.strokeStyle=b;line(g,[[50,44],[50,88]])},
- flame(g,a,b){g.fillStyle=a;g.beginPath();g.moveTo(50,8);g.bezierCurveTo(82,40,82,92,50,92);g.bezierCurveTo(18,92,18,40,50,8);g.fill();g.fillStyle=b;g.beginPath();g.moveTo(50,46);g.bezierCurveTo(64,62,64,84,50,84);g.bezierCurveTo(36,84,36,62,50,46);g.fill()},
+ flame(g,a,b){g.fillStyle=a;g.beginPath();g.moveTo(50,96);g.bezierCurveTo(22,96,12,76,18,58);g.bezierCurveTo(20,50,24,44,22,32);g.bezierCurveTo(32,40,34,48,34,54);g.bezierCurveTo(34,40,40,22,52,4);g.bezierCurveTo(54,22,64,30,64,46);g.bezierCurveTo(68,40,70,30,78,24);g.bezierCurveTo(80,36,90,52,86,70);g.bezierCurveTo(82,88,68,96,50,96);g.fill();g.fillStyle=b;g.beginPath();g.moveTo(50,90);g.bezierCurveTo(36,90,32,78,38,68);g.bezierCurveTo(42,62,46,56,48,46);g.bezierCurveTo(56,58,64,66,62,76);g.bezierCurveTo(60,86,56,90,50,90);g.fill()},
  lines(g,a,b){[24,42,60,78].forEach((y,i)=>{g.strokeStyle=i===2?b:a;line(g,[[14,y],[i===2?62:86,y]])})},
  scribble(g,a,b,w,v){g.strokeStyle=a;g.lineWidth=w*.6;const pts=[];for(let t=0;t<TAU*3;t+=.12)pts.push([50+Math.sin(t*1.3+v)*30+Math.sin(t*3.1)*8,50+Math.cos(t*.9)*28+Math.cos(t*2.3+v)*9]);line(g,pts);g.fillStyle=b;disc(g,80,20,6)},
  squiggle(g,a,b){g.strokeStyle=a;g.beginPath();g.moveTo(16,70);g.bezierCurveTo(30,10,50,90,62,40);g.bezierCurveTo(70,12,84,24,86,34);g.stroke();g.fillStyle=b;disc(g,22,26,7)},
@@ -131,4 +131,20 @@ export function iconPattern(g,s,photo,place){
   drawIcon(g,icon,0,0,size,open?inks[1]:ink,open?inks[2]:accent,set.weight)
   g.restore()
  }
+}
+
+// Organic silhouette of an icon: drawn big, blurred and cut at half, so no corner or edge stays sharp.
+// Used as the print's shape and in the profiler. Cached per icon and size.
+const silhouettes=new Map()
+export function silhouette(icon,size=512){
+ const key=JSON.stringify(icon)+size
+ if(silhouettes.has(key))return silhouettes.get(key)
+ const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d')
+ const t=document.createElement('canvas');t.width=t.height=size;const q=t.getContext('2d')
+ drawIcon(q,icon,size/2,size/2,size*.86,'#000','#000',2.2)
+ g.filter='blur('+Math.round(size*.022)+'px)';g.drawImage(t,0,0);g.filter='none'
+ const d=g.getImageData(0,0,size,size),px=d.data
+ for(let i=3;i<px.length;i+=4){const a=px[i];px[i]=a<110?0:a>146?255:(a-110)*7}
+ g.putImageData(d,0,0)
+ silhouettes.set(key,c);return c
 }

@@ -7,7 +7,7 @@ import {suggest,crop} from './moments.js?v=20'
 import {analyse} from './vision.js'
 import {decodePhoto,preparePhoto} from './photo.js?v=5';
 import {ORIGIN} from './config.js'
-import {drawIcon,cleanIcons} from './icons.js?v=2'
+import {silhouette,cleanIcons} from './icons.js?v=3'
 // three.js (~700 KB) only drives the playback, so it loads on demand instead of before the studio.
 let T=null,threeReady=null
 const $=id=>document.getElementById(id),base=$('still'),edit=$('edit'),go=$('go'),mix=$('mix');
@@ -15,7 +15,7 @@ let photoURL,pic=null,run=false,t=0,low=matchMedia('(prefers-reduced-motion: red
 
 import {png300,saveTrip,loadTrip} from './print.js'
 import {cropEditor,rippleUI} from './extras.js'
-import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=37'
+import {front,back,artwork,shirt,code,anchor,frontWindow,label,letterKey} from './design.js?v=38'
 const blank=new Image();blank.src='./blank.webp';await Promise.all([blank.decode().catch(e=>console.warn('Shirt-Bild nicht geladen',e)),document.fonts.load('900 24px Archivo').catch(()=>[])])
 const canvas=()=>document.createElement('canvas'),art=canvas(),q=canvas(),view=$('view'),player=document.createElement('audio')
 art.width=1440;art.height=1710
@@ -170,7 +170,7 @@ function paintChoices(){
  const f=$('pFinal').firstChild;if(f)preview(f,pick)
 }
 function buildChoices(){
- choice('pShapes',SHAPES,(c,i)=>{const g=c.getContext('2d');drawIcon(g,SHAPES[i],80,80,130,'#f9f8f4','#ff7a3d',1.4)},'shape')
+ choice('pShapes',SHAPES,(c,i)=>{const g=c.getContext('2d');g.drawImage(silhouette(SHAPES[i],256),8,8,144,144);g.globalCompositeOperation='source-in';g.fillStyle='#f9f8f4';g.fillRect(0,0,160,160);g.globalCompositeOperation='source-over'},'shape')
  choice('pMoves',MOVES,(c,i)=>preview(c,{...pick,move:i}),'move')
  choice('pDensity',DENSITIES,(c,i)=>preview(c,{...pick,density:i}),'density')
  paintChoices()
