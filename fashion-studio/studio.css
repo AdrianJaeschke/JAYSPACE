@@ -263,3 +263,12 @@ main .journeyActions #studio:hover{background:#e9e9ef;opacity:1}
 #profiler form{flex:1 1 auto;min-height:0;overflow:auto}
 #profiler{box-sizing:border-box;overflow:hidden}
 #profiler.done #pIcons{display:none}#profiler #pFinal{display:flex;flex-wrap:wrap;gap:18px;margin:6px 0 18px}#profiler #pFinal canvas{position:relative;inset:auto;width:84px;height:84px;flex:none;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+#profiler .choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#profiler #pShapes{grid-template-columns:repeat(4,1fr)}
+#profiler .choices button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid #333;border-radius:16px;color:#bbb;font-size:12px}
+#profiler .choices button.on{border-color:#fff;background:#ffffff14;color:#fff}
+#profiler .choices canvas{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+#profiler #pColors canvas,#profiler #pMoves canvas,#profiler #pDensity canvas{aspect-ratio:480/570}
+#profiler .pHint{color:#8d8d8d;font-size:13px;margin-top:14px}
+#profiler #pFinal canvas{width:min(62vw,300px);height:auto;aspect-ratio:480/570;animation:none}
+#profiler label.scale{margin-top:18px}

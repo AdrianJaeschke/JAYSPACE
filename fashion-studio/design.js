@@ -1,7 +1,7 @@
 import {pattern} from './pattern.js'
 import qr from './qr.js'
 import {letters} from './letters.js?v=2'
-import {iconPattern} from './icons.js?v=1'
+import {iconPattern,drawIcon} from './icons.js?v=2'
 export function code(c,url){
  const m=qr.create(url,{errorCorrectionLevel:'M'}).modules,n=m.size;c.width=c.height=(n+8)*10;c.dataset.url=url
  let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black'
@@ -48,15 +48,21 @@ export function artwork(c,s,photo,full=false,view=null){
  const j=new Path2D('M178 107C119 9 316 -11 413 30C489 62 438 127 445 209C470 409 407 568 206 560C60 556 -36 423 58 336C99 296 163 297 187 357C226 437 296 340 268 209C258 144 223 168 178 107Z')
  for(let [x,y,d] of [[99,118,51],[179,191,30],[112,218,24]]){j.moveTo(x+d,y);j.arc(x,y,d,0,Math.PI*2)}
  g.save()
- if(!full){const letter=shapeOf(s.letter);if(letter)g.clip(letter,'evenodd');else g.clip(j)}
+ // A character icon from the profiler replaces the J: the print is cut to it with a mask at the end.
+ const cut=s.shape&&!full
+ if(!full&&!cut){const letter=shapeOf(s.letter);if(letter)g.clip(letter,'evenodd');else g.clip(j)}
+ const end=()=>{
+  if(cut){const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const q=m.getContext('2d');q.setTransform(k,0,0,k,-vx*k,-vy*k)
+   drawIcon(q,s.shape,240,285,470,'#000','#000',2.4);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);g.globalCompositeOperation='source-over';m.width=1}
+  g.restore()}
  // The photo with the studio's crop: zoom and position from the artwork page.
  const place=c=>{const z=Math.max(480/photo.width,570/photo.height)*(s.zoom||1),w=photo.width*z,h=photo.height*z;c.drawImage(photo,(480-w)*(s.px??s.focus/100),(570-h)*(s.py??s.focus/100),w,h)}
  // Style 4 draws the person's icons from the profiler (icons.js).
- if(s.style===4&&s.icons){iconPattern(g,s,photo,place);g.restore();return}
+ if(s.style===4&&s.icons){iconPattern(g,s,photo,place);end();return}
  let {palette,seed,style,energy,density}=s,amp=energy*.48,step=27-density*.21,phase=seed%137*.37
  g.fillStyle=palette[0];g.fillRect(0,0,480,570)
  if(photo&&(!s.profile||s.mix>0)){g.globalAlpha=s.profile?Math.min(1,s.mix/85):1;place(g);g.globalAlpha=1}
- if(s.profile){pattern(g,s,photo);g.restore();return}
+ if(s.profile){pattern(g,s,photo);end();return}
  for(let i=-15;i<120;i++){
  let v=i*step;if(v>760)break
  let fn=x=>v+amp*(Math.sin(x*.019+phase+i*.14)+.45*Math.sin(x*.043-i*.19+phase))
@@ -66,7 +72,7 @@ export function artwork(c,s,photo,full=false,view=null){
  else if(style===2){for(let x=-step;x<500;x+=step){g.fillStyle=palette[Math.abs(Math.floor(x/step+i+3*Math.sin(i*.28+phase+x*.013)))%3];g.fillRect(x,fn(x),step+.6,step*1.45)}}
  else {g.beginPath();for(let x=0;x<=480;x+=3)g.lineTo(x,fn(x));for(let x=480;x>=0;x-=3)g.lineTo(x,fn(x)+step*1.6);g.fill()}
  }
- g.restore()
+ end()
 }
 // The window of the artwork that fills the front word (in artwork units); shift slides it sideways.
 export function frontWindow(shift){return [(150+4.8*shift)/3,435,205,140/3]}

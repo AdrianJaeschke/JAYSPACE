@@ -1,4 +1,4 @@
-import {code,artwork} from './design.js?v=36'
+import {code,artwork} from './design.js?v=37'
 import {loadTrip,memoryId,memoryLink as valid} from './print.js'
 import {ORIGIN} from './config.js'
 const $=id=>document.getElementById(id)
