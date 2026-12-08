@@ -147,14 +147,14 @@ function revealPhoto(image){
 }
 
 // Profiler, step by step, in abstract choices. The character becomes the print's shape instead of the
-// J; movement, density and colours set the pattern inside it. The photo adds its colours later.
+// J; movement and density set the pattern inside it. The colours come from the photo.
 const pSteps=[...document.querySelectorAll('#profiler .pStep')]
 const SHAPES=['flame','waves','bolt','blob','burst','spiral','peaks','heart','eye','moon','sun','leaf'].map(k=>({k,v:0,r:0,f:0}))
 const MOVES=[['fließend',0],['kreisend',1],['kantig',2],['pulsierend',3]]
 const DENSITIES=[['weit',18],['offen',38],['dicht',62],['voll',86]]
 const PALETTES=[['#f3e9d2','#2145ff','#ff5d1f'],['#111111','#f6c819','#f7e7bf'],['#fff3e8','#2f9e5b','#ff6f91'],['#eef4ff','#1d3557','#6fa8ff'],
  ['#f3e2c7','#b5401b','#3d2b1f'],['#201648','#b087ff','#ff624c'],['#031952','#61bdf6','#fc446e'],['#f7f7f2','#111111','#e63946']]
-const pTitles=[null,['Welches Zeichen ist {name}?','Welches Zeichen passt?'],['Wie bewegt sich {name}?','Wie bewegt sie sich?'],['Wie dicht ist die Welt von {name}?','Wie dicht ist ihre Welt?'],['Welche Farben hat {name}?','Welche Farben passen?'],['Das ist {name}','Das ist dein Zeichen']]
+const pTitles=[null,['Welches Zeichen ist {name}?','Welches Zeichen passt?'],['Wie bewegt sich {name}?','Wie bewegt sie sich?'],['Wie dicht ist die Welt von {name}?','Wie dicht ist ihre Welt?'],['Das ist {name}','Das ist dein Zeichen']]
 let pick={shape:0,move:0,density:1,colors:0}
 function preview(c,o){
  const s={letter:'',palette:PALETTES[o.colors],seed:1833,style:MOVES[o.move][1],energy:+$('pEnergy').value,density:DENSITIES[o.density][1],mix:0,focus:50,shape:SHAPES[o.shape]}
@@ -166,14 +166,13 @@ function choice(id,items,draw,key){
 }
 function paintChoices(){
  const mark=(id,n)=>[...$(id).children].forEach((b,i)=>b.classList.toggle('on',i===n))
- mark('pShapes',pick.shape);mark('pMoves',pick.move);mark('pDensity',pick.density);mark('pColors',pick.colors)
+ mark('pShapes',pick.shape);mark('pMoves',pick.move);mark('pDensity',pick.density)
  const f=$('pFinal').firstChild;if(f)preview(f,pick)
 }
 function buildChoices(){
  choice('pShapes',SHAPES,(c,i)=>{const g=c.getContext('2d');drawIcon(g,SHAPES[i],80,80,130,'#f9f8f4','#ff7a3d',1.4)},'shape')
  choice('pMoves',MOVES,(c,i)=>preview(c,{...pick,move:i}),'move')
  choice('pDensity',DENSITIES,(c,i)=>preview(c,{...pick,density:i}),'density')
- choice('pColors',PALETTES.map(p=>[null,p]),(c,i)=>preview(c,{...pick,colors:i}),'colors')
  paintChoices()
 }
 function answers(){return {name:$('pName').value.trim(),shape:SHAPES[pick.shape],style:MOVES[pick.move][1],energy:+$('pEnergy').value,density:DENSITIES[pick.density][1],palette:PALETTES[pick.colors].slice()}}
@@ -182,7 +181,7 @@ function profilerStep(n){
  pSteps.forEach((s,i)=>s.hidden=i!==pStep)
  const name=$('pName').value.trim(),t=pTitles[pStep],last=pStep===pSteps.length-1
  if(t)pSteps[pStep].querySelector('h2').textContent=name?t[0].replace('{name}',name):t[1]
- if(pStep>1&&pStep<5)buildChoices()
+ if(pStep>1&&pStep<4)buildChoices()
  if(last){const c=canvas();c.width=480;c.height=570;$('pFinal').replaceChildren(c);preview(c,pick)}
  $('pBack').hidden=pStep===0;$('pNext').hidden=last;$('pPhoto').hidden=$('pLater').hidden=!last
  $('pPhoto').textContent=photo?'Zurück zum Shirt':'Foto wählen';$('pLater').hidden=!last||!!photo
@@ -190,7 +189,8 @@ function profilerStep(n){
 }
 function openProfiler(){if(!$('profiler').open){$('profiler').showModal();buildChoices();profilerStep(0)}}
 // Photo colours join the chosen ones: ground and main ink stay, the accent comes from the photo.
-function blend(){if(persona)colors=photo&&reading?[persona.palette[0],persona.palette[1],reading.palette.find(c=>!persona.palette.includes(c))||persona.palette[2]]:persona.palette.slice()}
+// Colours come from the photo alone; before it, a neutral studio palette.
+function blend(){if(persona)colors=photo&&reading?reading.palette.slice():persona.palette.slice()}
 function applyPersona(){if(!persona)return;style=persona.style;$('energy').value=persona.energy;$('density').value=persona.density;blend()}
 function finishProfiler(){
  persona=answers();if(persona.name)$('recipient').value=persona.name
